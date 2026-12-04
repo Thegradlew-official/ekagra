@@ -6,20 +6,29 @@ on:
   pull_request_target:
     types: [opened]
 
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   welcome:
+    if: ${{ !endsWith(github.actor, '[bot]') }}
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
-      - uses: actions/first-interaction@v1
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
-            👋 Thanks for opening your first issue in NeuroBooster! A maintainer will take a look soon.
-            Meanwhile, check the [Contributing guide](https://github.com/Thegradlew-official/neurobooster/blob/main/CONTRIBUTING.md).
-          pr-message: |
-            🎉 Thanks for your first pull request to NeuroBooster! We'll review it soon.
-            Please make sure `pytest` and `ruff check .` pass in `core/`.
+      - name: Greet first-time contributors
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          KIND: ${{ github.event_name == 'issues' && 'issue' || 'pr' }}
+        run: |
+          count=$(gh api "search/issues?q=repo:${REPO}+author:${AUTHOR}" -q .total_count)
+          if [ "$count" -gt 1 ]; then echo "returning contributor"; exit 0; fi
+          if [ "$KIND" = issue ]; then
+            msg="👋 Thanks for opening your first issue in NeuroBooster, @${AUTHOR}! A maintainer will take a look soon. Meanwhile, have a look at our [Contributing guide](https://github.com/${REPO}/blob/main/CONTRIBUTING.md)."
+          else
+            msg="🎉 Thanks for your first pull request to NeuroBooster, @${AUTHOR}! We'll review it soon. Please make sure \`pytest\` and \`ruff check .\` pass in \`core/\`."
+          fi
+          gh api "repos/${REPO}/issues/${NUMBER}/comments" -f body="$msg"
