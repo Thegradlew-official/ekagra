@@ -1,4 +1,4 @@
-# Neurobooster Halo - printable parts generator for Blender 4.x
+# OpenHalo - printable parts generator for Blender 4.x
 # Run:  blender -b --python build_v3.py
 # All dimensions in millimetres. Parts are modelled in "head space":
 #   X = wearer's left (+) / right (-), Y = up, Z = front (+) / back (-)
@@ -421,5 +421,5 @@ only(plate)
 shot(os.path.join(REN, 'preview_4_print_parts.png'), (cx + 100, cy - 560, 700), (cx, cy, 0))
 
 with open(os.path.join(REN, 'parts_report.json'), 'w') as f: json.dump(report, f, indent=2)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'neurobooster_halo_v3.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'openhalo_v3.blend'))
 print('DONE')

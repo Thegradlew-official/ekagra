@@ -1,5 +1,5 @@
-# Neurobooster Halo - 360 degree turntable video of the v3 headset on a head.
-# Run:  blender -b --python render_turntable.py      (writes hardware/renders/Neurobooster_Halo_360.mp4)
+# OpenHalo - 360 degree turntable video of the v3 headset on a head.
+# Run:  blender -b --python render_turntable.py      (writes hardware/renders/OpenHalo_360.mp4)
 import bpy, bmesh, math, os
 from mathutils import Vector
 
@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "renders")
 os.makedirs(OUT, exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "neurobooster_halo_v3.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "openhalo_v3.blend"))
 scene = bpy.context.scene
 
 KEEP = {'visor', 'arm', 'arm_R', 'yoke', 'yoke_R', 'sleeve', 'esp_box', 'esp_lid', 'crown', 'bankv', 'cable', 'head', 'hub_cap'}
@@ -102,7 +102,7 @@ scene.render.fps = 24
 scene.render.image_settings.file_format = 'FFMPEG'
 scene.render.ffmpeg.format = 'MPEG4'; scene.render.ffmpeg.codec = 'H264'
 scene.render.ffmpeg.constant_rate_factor = 'HIGH'; scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
-scene.render.filepath = os.path.join(OUT, 'Neurobooster_Halo_360.mp4')
+scene.render.filepath = os.path.join(OUT, 'OpenHalo_360.mp4')
 if os.environ.get('HALO_TEST'):
     scene.frame_end = 1; scene.render.image_settings.file_format = 'PNG'; scene.render.filepath = os.path.join(OUT, 'test_frame_')
 bpy.ops.render.render(animation=True)
