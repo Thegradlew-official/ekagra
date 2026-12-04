@@ -1,0 +1,38 @@
+name: 🐛 Bug report
+description: Something isn't working
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please fill in as much as you can.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [student app, firmware (ESP32-S3), hardware / 3D parts, Python toolkit, docs, other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and the full error output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload ekagra_wifi.ino
+        2. Join the headset Wi-Fi and open http://192.168.4.1
+        3. ...
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: phone + browser, board, esp32 core version, Python version if relevant
