@@ -3,7 +3,7 @@
 ```
  3 gel pads ─▶ BioAmp EXG Pill ─▶ ESP32-S3 (GPIO4, 250 Hz)
                                      │
-                                     │  Wi-Fi AP "Neurobooster-Halo-XXXX"
+                                     │  Wi-Fi AP "OpenHalo-XXXX"
                                      │  HTTP :80  → student app page
                                      │  WebSocket :81 → raw samples every 40 ms
                                      ▼

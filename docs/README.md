@@ -2,10 +2,10 @@
 
 | File | What |
 |---|---|
-| [`handbook/Neurobooster_Halo_Handover.pdf`](handbook/Neurobooster_Halo_Handover.pdf) | Full 16-page handbook: overview, parts, wiring, printing, assembly, firmware, app, scoring, troubleshooting, safety, code |
+| [`handbook/OpenHalo_Handbook.pdf`](handbook/OpenHalo_Handbook.pdf) | Full 16-page handbook: overview, parts, wiring, printing, assembly, firmware, app, scoring, troubleshooting, safety, code |
 | [`architecture.md`](architecture.md) | How the pieces fit together |
 | [`images/`](images) | Renders, prototype photo, example report card |
-| [`handbook/make_handbook.py`](handbook/make_handbook.py) | Rebuilds the PDF (reportlab + Pillow; uses Segoe UI and Consolas, set `NB_FONT_DIR` if they are not in `C:\Windows\Fonts`) |
+| [`handbook/make_handbook.py`](handbook/make_handbook.py) | Rebuilds the PDF (reportlab + Pillow). Expects `segoeui.ttf`, `segoeuib.ttf`, `seguisb.ttf` and `consola.ttf`; set `NB_FONT_DIR` to a folder with those names (any similar fonts work) |
 
 ## Folder names in the handbook
 
@@ -24,4 +24,4 @@ The handbook was written for the original handover folder. In this repo the file
 | `Images/` | `docs/images/` |
 
 Since the handbook was written, the Wi-Fi name gained a per-headset suffix:
-**Neurobooster-Halo-XXXX** (see [firmware/README.md](../firmware/README.md)).
+**OpenHalo-XXXX** (see [firmware/README.md](../firmware/README.md)).
