@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ekagra.artifacts import detect_blinks
 from ekagra.bands import band_powers
 from ekagra.filters import clean
 
@@ -32,8 +33,21 @@ def _squash(ratio: float, midpoint: float = 1.0) -> float:
     return float(100.0 / (1.0 + np.exp(-1.0 * z)))
 
 
-def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bool = True) -> FocusScore:
-    """Compute focus and relax scores for one window of single-channel EEG."""
+def focus_score(
+    x: np.ndarray,
+    fs: float,
+    mains_hz: float = 50.0,
+    preprocess: bool = True,
+    reject_blinks: bool = False,
+    blink_threshold_uv: float = 100.0,
+) -> FocusScore | None:
+    """Compute focus and relax scores for one window of single-channel EEG.
+
+    When ``reject_blinks`` is true, return ``None`` before preprocessing if the
+    raw window contains a candidate at or above ``blink_threshold_uv``.
+    """
+    if reject_blinks and detect_blinks(x, fs, threshold_uv=blink_threshold_uv).size:
+        return None
     if preprocess:
         x = clean(x, fs, mains_hz)
     p = band_powers(x, fs)
