@@ -28,7 +28,8 @@ divider on GPIO5 (18650+ → 100k → GPIO5 → 100k → GND).
 
 ## Arduino IDE setup
 
-1. Boards Manager: install **esp32 by Espressif Systems** (3.x).
+1. Boards Manager: install **esp32 by Espressif Systems** version **3.3.x** (tested with 3.3.7).
+   Core 4.x drops the `mbedtls/sha1.h` header that `halo_wifi` and `halo_test` use, so they will not build there yet.
 2. Open the sketch, e.g. `halo_wifi/halo_wifi.ino`.
 3. Tools:
    - Board: **ESP32S3 Dev Module**
@@ -40,7 +41,7 @@ divider on GPIO5 (18650+ → 100k → GPIO5 → 100k → GND).
 Command line:
 
 ```bash
-arduino-cli core install esp32:esp32
+arduino-cli core install esp32:esp32@3.3.7
 arduino-cli compile --fqbn esp32:esp32:esp32s3 firmware/halo_wifi
 arduino-cli upload  --fqbn esp32:esp32:esp32s3 -p COM7 firmware/halo_wifi
 ```
