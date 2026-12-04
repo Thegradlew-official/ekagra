@@ -5,10 +5,10 @@
   {"name": "enhancement", "color": "a2eeef", "description": "New feature or request"},
   {"name": "documentation", "color": "0075ca", "description": "Docs improvements"},
   {"name": "needs triage", "color": "fbca04", "description": "Waiting for a maintainer to review"},
-  {"name": "core", "color": "1d76db", "description": "Python core engine"},
+  {"name": "core", "color": "1d76db", "description": "Python toolkit"},
   {"name": "firmware", "color": "5319e7", "description": "ESP32 firmware"},
-  {"name": "hardware", "color": "b60205", "description": "Electronics, PCB, headband"},
-  {"name": "app", "color": "0e8a16", "description": "Flutter app"},
+  {"name": "hardware", "color": "b60205", "description": "Electronics, 3D parts, headset"},
+  {"name": "app", "color": "0e8a16", "description": "Student web app"},
   {"name": "ai", "color": "c5def5", "description": "ML models and signal intelligence"},
   {"name": "dependencies", "color": "ededed", "description": "Dependency updates"},
   {"name": "hacktoberfest", "color": "ff7518", "description": "Eligible for Hacktoberfest"}

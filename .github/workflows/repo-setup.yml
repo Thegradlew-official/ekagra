@@ -1,11 +1,10 @@
-name: Repo setup (labels + starter issues)
+name: Sync labels
 
 on:
   push:
     branches: [main]
     paths:
       - .github/labels.json
-      - .github/starter-issues/**
       - .github/workflows/repo-setup.yml
   workflow_dispatch:
 
@@ -26,18 +25,4 @@ jobs:
           jq -c '.[]' .github/labels.json | while read -r l; do
             name=$(jq -r .name <<<"$l"); color=$(jq -r .color <<<"$l"); desc=$(jq -r .description <<<"$l")
             gh label create "$name" --color "$color" --description "$desc" --force -R "$GITHUB_REPOSITORY"
-          done
-      - name: Create starter issues (skips ones that already exist)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 --json title -q '.[].title')
-          for f in .github/starter-issues/*.md; do
-            title=$(sed -n 's/^title: //p' "$f" | head -1)
-            labels=$(sed -n 's/^labels: //p' "$f" | head -1)
-            body=$(awk 'BEGIN{n=0} /^---$/{n++; next} n>=2' "$f")
-            if grep -Fxq "$title" <<<"$existing"; then
-              echo "skip: $title"; continue
-            fi
-            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label "$labels" --body "$body"
           done

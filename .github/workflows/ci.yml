@@ -9,6 +9,35 @@ permissions:
   contents: read
 
 jobs:
+  app:
+    name: app embedded in firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/embed_app.py --check
+
+  firmware:
+    name: firmware (${{ matrix.sketch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sketch: [halo_wifi, halo_usb, halo_test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: esp32:esp32:esp32s3
+          platforms: |
+            - name: esp32:esp32
+              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          sketch-paths: |
+            - firmware/${{ matrix.sketch }}
+          enable-warnings-report: true
+
   core:
     name: core (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
@@ -31,17 +60,3 @@ jobs:
       - run: ruff format --check .
       - run: pytest -q
       - run: neurobooster demo --count 2
-
-  firmware:
-    name: firmware (ESP32 compile)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: arduino/compile-sketches@v1
-        with:
-          fqbn: esp32:esp32:esp32
-          platforms: |
-            - name: esp32:esp32
-              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          sketch-paths: |
-            - firmware/esp32/neurobooster_stream

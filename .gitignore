@@ -14,3 +14,10 @@ htmlcov/
 .DS_Store
 .vscode/
 .idea/
+
+# Arduino build output
+firmware/**/build/
+# Blender and handbook outputs
+hardware/renders/
+docs/handbook/_img/
+*.blend1

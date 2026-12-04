@@ -6,7 +6,7 @@ body:
     id: board
     attributes:
       label: Microcontroller board
-      placeholder: ESP32 DevKit v1
+      placeholder: ESP32-S3-DevKitC-1 N8
     validations:
       required: true
   - type: input
@@ -20,6 +20,6 @@ body:
     id: result
     attributes:
       label: Results
-      description: Did it stream? Signal quality? Screenshots of `neurobooster live` welcome.
+      description: Print results, fit, signal lights, eyes-closed alpha test, Wi-Fi range. Photos and screenshots welcome.
     validations:
       required: true
