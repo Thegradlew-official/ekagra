@@ -1,0 +1,51 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - app/halo_app.html
+      - hardware/viewer/**
+      - docs/images/**
+      - docs/handbook/*.pdf
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p _site/app _site/viewer _site/images _site/handbook
+          cp site/index.html _site/
+          cp app/halo_app.html _site/app/index.html
+          cp hardware/viewer/index.html hardware/viewer/halo_v3.json _site/viewer/
+          cp docs/images/* _site/images/
+          cp docs/handbook/*.pdf _site/handbook/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
