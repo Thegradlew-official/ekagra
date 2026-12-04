@@ -1,0 +1,25 @@
+name: 🔌 Hardware test report
+description: Share results from running NeuroBooster on your hardware
+labels: ["hardware", "firmware"]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: Microcontroller board
+      placeholder: ESP32 DevKit v1
+    validations:
+      required: true
+  - type: input
+    id: amp
+    attributes:
+      label: Amplifier / front-end
+      placeholder: BioAmp EXG Pill
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Results
+      description: Did it stream? Signal quality? Screenshots of `neurobooster live` welcome.
+    validations:
+      required: true
