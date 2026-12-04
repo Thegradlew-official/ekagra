@@ -16,6 +16,15 @@ Comment on an issue to claim it, so nobody duplicates work. If you go quiet for 
 
 ## Development setup
 
+### App and firmware
+
+- Edit the student app in `app/halo_app.html`. Open it in a browser and use **Demo mode** to test.
+- Copy it into the firmware with `python tools/embed_app.py` (CI checks this).
+- Firmware: Arduino IDE 2 + esp32 core 3.x, board **ESP32S3 Dev Module**. See [firmware/README.md](firmware/README.md).
+- Hardware: edit `hardware/cad/build_v3.py` and rebuild with Blender 4.x.
+
+### Python toolkit
+
 ```bash
 git clone https://github.com/<your-username>/neurobooster
 cd neurobooster/core
@@ -24,8 +33,6 @@ pip install -e ".[dev]"
 pytest
 ruff check . && ruff format .
 ```
-
-Firmware: see [firmware/README.md](firmware/README.md).
 
 ## Pull request flow
 
@@ -49,6 +56,7 @@ docs: add Hindi setup guide
 
 ## Code style
 
+- App: plain HTML/CSS/JS, no build step and no external libraries (it must work offline)
 - Python ≥ 3.10, type hints, docstrings on public functions
 - Ruff for lint and format (line length 110)
 - C++ firmware: keep it readable, comment the wiring and timing
