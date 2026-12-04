@@ -1,22 +1,46 @@
-# NeuroBooster App (planned)
+# Student app
 
-A cross-platform app (Flutter) that turns focus/relax scores into training sessions.
+[`halo_app.html`](halo_app.html) is the whole app: one page of HTML, CSS and JavaScript with no
+dependencies. The ESP32 serves it from memory, so phones need no install and no internet.
+It works in Chrome on Android, Safari on iPhone and on laptops.
 
-## v0.1 scope
+## What students see
 
-- Connect to the headband over BLE (or to the Python core over WebSocket)
-- Live focus and relax gauges
-- 5/10/20-minute **focus sessions** with an audio cue when focus drops
-- **Relax sessions** that reward rising alpha with calming sound
-- Session history stored locally
+| Section | What it does |
+|---|---|
+| Home | Focus dial 0–100, state (Steady / Focused / Relaxed / Restless / Drowsy), level, calm score, blinks, signal quality |
+| Focus test | Name, 1- or 2-minute length, 10 s countdown, then the game |
+| Blink Glider | Blink or clench the jaw to flap through gates |
+| Focus Flight | No blinking: the glider climbs as focus rises; stay in the Focus Zone |
+| Report card | Focus, peak, time in the zone, longest streak, calm, blinks, signal quality, timeline and tips. Save as image or print |
+| Past reports | Last 30 reports, stored only on that phone |
+| Live data | Raw trace, 2-minute focus chart, band mix, signal checks, link stats |
+| Demo mode | Simulated signal when no headset is found, for trying the app without hardware |
 
-## Also works without hardware
+![Example report card](../docs/images/app-report-test.png)
 
-A brain-training mode with short attention and memory games (n-back, Stroop, reaction time),
-where difficulty adapts to the player's results. This lets people contribute and use the app
-before they build a headband.
+## How the score is worked out
 
-## Want to start it?
+All analysis runs in the browser.
 
-This folder is intentionally empty. Look for issues labelled `app` and `good first issue`,
-or open a Discussion with your proposed structure.
+| Step | Method |
+|---|---|
+| Filtering | 1 Hz high-pass, 50 + 100 Hz notch, 45 Hz low-pass (RBJ biquads at 250 Hz) |
+| Spectrum | every 250 ms: 256-point FFT, Hann window |
+| Bands | delta 1–4, theta 4–8, alpha 8–13, beta 13–30, gamma 30–45 Hz |
+| Focus index | log(β / (θ + α)) |
+| Baseline | the student's own index during the countdown and the first ~20 s |
+| Focus score | 50 + 20 × z against that baseline, smoothed. 50 = the student's normal level |
+| Calm score | same method on relative alpha |
+| Artifacts | windows with a blink/jaw event in the last 0.6 s, gamma > 35 %, flat or saturated signal are skipped |
+
+The score is relative to each student and is meant for learning and motivation only.
+
+## Developing
+
+- Open `halo_app.html` directly in a browser and use **Demo mode** to work without a headset.
+- After editing, run `python tools/embed_app.py` to copy it into the firmware.
+- [`usb_dashboard.html`](usb_dashboard.html) is a separate bench tool: it reads `firmware/halo_usb`
+  over Web Serial in Chrome or Edge.
+
+Student names and reports are stored only in the phone's local storage. Nothing leaves the device.
