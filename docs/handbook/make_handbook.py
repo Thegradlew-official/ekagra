@@ -1,4 +1,4 @@
-# Builds OpenHalo_Handbook.pdf  (python make_handbook.py)
+# Builds Ekagra_Handbook.pdf  (python make_handbook.py)
 import os, re, datetime
 from PIL import Image as PILImage
 from reportlab.lib.pagesizes import A4
@@ -14,7 +14,7 @@ from reportlab.platypus import (BaseDocTemplate, PageTemplate, Frame, Paragraph,
 HERE = os.path.dirname(os.path.abspath(__file__))                                        # docs/handbook/
 REPO = os.path.dirname(os.path.dirname(HERE))                                             # repo root
 TMP = os.path.join(HERE, "_img"); os.makedirs(TMP, exist_ok=True)
-OUT = os.path.join(HERE, "OpenHalo_Handbook.pdf")
+OUT = os.path.join(HERE, "Ekagra_Handbook.pdf")
 
 F = os.environ.get("NB_FONT_DIR", r"C:\Windows\Fonts")   # needs Segoe UI + Consolas
 pdfmetrics.registerFont(TTFont("UI", os.path.join(F, "segoeui.ttf")))
@@ -85,7 +85,7 @@ TODAY = datetime.date.today().strftime("%d %B %Y")
 def deco(c, doc):
     c.saveState()
     c.setFont("UISB", 8); c.setFillColor(DIM)
-    c.drawString(20 * mm, 287 * mm, "OPENHALO · PROJECT HANDOVER")
+    c.drawString(20 * mm, 287 * mm, "EKAGRA · PROJECT HANDOVER")
     c.drawRightString(190 * mm, 287 * mm, TODAY)
     c.setStrokeColor(LINE); c.line(20 * mm, 285 * mm, 190 * mm, 285 * mm)
     c.drawString(20 * mm, 10 * mm, "Learning game and prototype. Not a medical device.")
@@ -97,7 +97,7 @@ def cover(c, doc):
     c.restoreState()
 
 doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=16 * mm,
-                      title="OpenHalo – Project Handover", author="OpenHalo")
+                      title="Ekagra – Project Handover", author="Ekagra")
 fr = Frame(20 * mm, 16 * mm, 170 * mm, 266 * mm, id="f")
 frc = Frame(18 * mm, 18 * mm, 174 * mm, 262 * mm, id="c")
 doc.addPageTemplates([PageTemplate("cover", [frc], onPage=cover), PageTemplate("body", [fr], onPage=deco)])
@@ -112,7 +112,7 @@ cw = ParagraphStyle("cw", fontName="UIB", fontSize=40, leading=44, textColor=col
 cs = ParagraphStyle("cs", fontName="UI", fontSize=13, leading=19, textColor=colors.HexColor("#b8c2dd"))
 ce = ParagraphStyle("ce", fontName="UISB", fontSize=10, leading=13, textColor=colors.HexColor("#39d0ff"))
 s += [Spacer(1, 18 * mm), Paragraph("PROJECT HANDOVER · VERSION 3", ce), Spacer(1, 4),
-      Paragraph('OPEN<font color="#39d0ff">HALO</font>', cw), Spacer(1, 6),
+      Paragraph('EKA<font color="#39d0ff">GRA</font>', cw), Spacer(1, 6),
       Paragraph("A 3D-printed wireless EEG headset and focus-training app for school students. "
                 "This handbook covers everything needed to build, program, run and change it.", cs), Spacer(1, 10 * mm)]
 s += img(I("v3-01-back.png"), 174 * mm)
@@ -122,9 +122,9 @@ s += [Spacer(1, 8 * mm), Paragraph(f"Prepared {TODAY}", cs),
       NextPageTemplate("body"), PageBreak()]
 
 # ---------------------------------------------------------------- 1 overview
-s += [P("1 · OVERVIEW", "eyebrow"), P("What OpenHalo is", "h1"),
-      P("OpenHalo is a project to help school students understand and train their attention through short, game-based "
-        "brain exercises. The <b>Halo</b> is the hardware: a lightweight 3D-printed headset that reads one channel of EEG "
+s += [P("1 · OVERVIEW", "eyebrow"), P("What Ekagra is", "h1"),
+      P("Ekagra is a project to help school students understand and train their attention through short, game-based "
+        "brain exercises. The <b>Ekagra headset</b> is the hardware: a lightweight 3D-printed headset that reads one channel of EEG "
         "(brain-wave) signal from three stick-on gel pads and streams it wirelessly to a phone or laptop."),
       P("On the phone, the student plays a focus game for one minute. The app compares their brain signal with their own "
         "relaxed baseline, shows a live focus score, and at the end gives them a report card they can save, print and take home."),
@@ -133,7 +133,7 @@ s.append(table([
     ["Stage", "What happens", "Where"],
     ["1. Sense", "3 gel pads: forehead (IN+), behind the right ear (IN−), behind the left ear (REF). The BioAmp EXG Pill amplifies the tiny EEG voltage.", "Head → Pill"],
     ["2. Digitise", "ESP32-S3 reads the Pill output 250 times a second on GPIO4 (12-bit ADC, 4× averaged).", "ESP box"],
-    ["3. Stream", "ESP32-S3 makes its own Wi-Fi network (OpenHalo). It serves the app at http://192.168.4.1 and streams samples over a WebSocket (port 81).", "Wi-Fi"],
+    ["3. Stream", "ESP32-S3 makes its own Wi-Fi network (Ekagra). It serves the app at http://192.168.4.1 and streams samples over a WebSocket (port 81).", "Wi-Fi"],
     ["4. Analyse", "The phone filters the signal, measures brain-wave bands (FFT), detects blinks and jaw clenches, and computes focus and calm scores.", "Phone browser"],
     ["5. Play & report", "Blink Glider or Focus Flight game, 1- or 2-minute focus test, report card image with tips.", "Phone browser"],
 ], [26 * mm, 112 * mm, 32 * mm]))
@@ -144,7 +144,7 @@ s.append(table([
     ["Signal chain", "BioAmp EXG Pill (Upside Down Labs) → ESP32-S3-DevKitC-1 ADC1 (GPIO4)"],
     ["Sampling", "250 samples/s, streamed in packets of ~10 samples every 40 ms"],
     ["Power", "Portronics 10,000 mAh slim power bank (140 × 68 × 16 mm) via USB-A → right-angle USB-C cable"],
-    ["Wireless", "ESP32 Wi-Fi access point: SSID OpenHalo, password halo1234, app at http://192.168.4.1"],
+    ["Wireless", "ESP32 Wi-Fi access point: SSID Ekagra, password ekagra123, app at http://192.168.4.1"],
     ["App", "Single web page served by the ESP32 (no internet, no install). Works in Chrome on Android, Safari on iPhone, and laptops"],
     ["Printed parts", "11 STL files, PETG, no supports, all verified as single closed solids"],
     ["Status", "Parts printed and working; firmware and app tested (app also tested end-to-end in demo mode)"],
@@ -252,12 +252,12 @@ s += [Spacer(1, 8)]
 
 # ---------------------------------------------------------------- 6 firmware
 s += [P("6 · FIRMWARE", "eyebrow"), P("ESP32-S3 firmware", "h1"),
-      P("The main firmware is <b>Code/firmware/halo_wifi/halo_wifi.ino</b>: one file with no extra libraries. "
+      P("The main firmware is <b>Code/firmware/ekagra_wifi/ekagra_wifi.ino</b>: one file with no extra libraries. "
         "It contains the whole student app as a web page inside the code, so the phone needs nothing installed and no internet.")]
 s.append(table([
     ["Part of the code", "What it does"],
     ["samplerTask (FreeRTOS, core 1)", "Every 4 ms (250 Hz): reads GPIO4 four times, averages, stores in a 1024-sample ring buffer."],
-    ["Wi-Fi access point", "WiFi.softAP(\"OpenHalo\", \"halo1234\"); IP 192.168.4.1. Change AP_SSID / AP_PASS at the top."],
+    ["Wi-Fi access point", "WiFi.softAP(\"Ekagra\", \"ekagra123\"); IP 192.168.4.1. Change AP_SSID / AP_PASS at the top."],
     ["Web server (port 80)", "GET / returns the app page (PAGE string), with Cache-Control: no-store so phones always get the latest."],
     ["WebSocket (port 81)", "Minimal built-in WebSocket (SHA-1 + Base64 handshake from mbedtls). One viewer at a time; a newer phone replaces the older one."],
     ["sendSamples() every 40 ms", "Binary packet of 16-bit values: [sequence, 0, 0, Wi-Fi RSSI, n, n samples]."],
@@ -265,16 +265,16 @@ s.append(table([
 ], [52 * mm, 118 * mm]))
 s += [P("Uploading", "h2")]
 s += N(["Open Arduino IDE 2. Boards Manager: install <i>esp32 by Espressif Systems</i> (3.x).",
-        "Open halo_wifi.ino (or paste the whole file into a new sketch). Select ESP32S3 Dev Module and the COM port.",
+        "Open ekagra_wifi.ino (or paste the whole file into a new sketch). Select ESP32S3 Dev Module and the COM port.",
         "Click Upload. Open Serial Monitor at 115200 baud and press RST: it prints the Wi-Fi name and address.",
         "Unplug from the computer, power from the power bank, and connect the phone."])
 s += [P("Other code in the handover", "h2")]
 s.append(table([
     ["File", "Use"],
-    ["firmware/halo_app.html", "Source of the student app (the same page that is embedded in halo_wifi.ino). Edit here, then paste between R\"HTML( and )HTML\" in the .ino."],
-    ["firmware/halo_wifi_previous/", "The earlier Wi-Fi dashboard version, kept as a backup."],
-    ["firmware/halo_usb/halo_usb.ino + halo_dashboard.html", "USB-cable version: the ESP32 prints samples over serial; the dashboard opens in Chrome/Edge and connects with Web Serial. Useful for bench testing."],
-    ["firmware/halo_test/halo_test.ino", "First bench/placement test firmware (Wi-Fi, placement checks)."],
+    ["firmware/ekagra_app.html", "Source of the student app (the same page that is embedded in ekagra_wifi.ino). Edit here, then paste between R\"HTML( and )HTML\" in the .ino."],
+    ["firmware/ekagra_wifi_previous/", "The earlier Wi-Fi dashboard version, kept as a backup."],
+    ["firmware/ekagra_usb/ekagra_usb.ino + ekagra_dashboard.html", "USB-cable version: the ESP32 prints samples over serial; the dashboard opens in Chrome/Edge and connects with Web Serial. Useful for bench testing."],
+    ["firmware/ekagra_test/ekagra_test.ino", "First bench/placement test firmware (Wi-Fi, placement checks)."],
     ["blender/build_v3.py, render_turntable.py, .blend", "Parametric CAD for all printed parts and the 360° video."],
     ["3d_viewer/", "Interactive 3D web page of the headset (needs a local web server to open, or use the shared link)."],
 ], [62 * mm, 108 * mm]))
@@ -283,7 +283,7 @@ s += [PageBreak()]
 # ---------------------------------------------------------------- 7 app
 s += [P("7 · STUDENT APP", "eyebrow"), P("Using the app", "h1")]
 s += N(["Switch the headset on (power bank). The ESP32 LED blinks blue.",
-        "On the phone, join Wi-Fi <b>OpenHalo</b> (password <b>halo1234</b>). If Android says “No internet”, choose <i>Stay connected</i>; turn off mobile data if the page does not load.",
+        "On the phone, join Wi-Fi <b>Ekagra</b> (password <b>ekagra123</b>). If Android says “No internet”, choose <i>Stay connected</i>; turn off mobile data if the page does not load.",
         "Open <b>http://192.168.4.1</b> in Chrome or Safari. The pill at the top says <i>Headset connected</i> and the LED turns green.",
         "Wait ~20 s while the app learns the student's normal signal. The focus dial appears.",
         "Type the student's name, choose 1-minute or 2-minute test, tap <b>Start focus test</b>.",
@@ -333,8 +333,8 @@ s += [P("9 · TROUBLESHOOTING", "eyebrow"), P("Common problems", "h1")]
 s.append(table([
     ["Problem", "Fix"],
     ["Upload fails: “Could not open COM7, port busy”", "Close Serial Monitor and other serial apps; replug; use the COM/UART port; hold BOOT + tap RST; check the board is ESP32S3 Dev Module; try another cable."],
-    ["Compile error: page.h not found", "Use the single-file halo_wifi.ino (the page is inside it)."],
-    ["Phone shows nothing at 192.168.4.1", "Check the phone is on OpenHalo; choose Stay connected; turn off mobile data; use http:// (not https)."],
+    ["Compile error: page.h not found", "Use the single-file ekagra_wifi.ino (the page is inside it)."],
+    ["Phone shows nothing at 192.168.4.1", "Check the phone is on Ekagra; choose Stay connected; turn off mobile data; use http:// (not https)."],
     ["“Reconnecting…” / Weak link", "Move the phone closer; only one phone per headset; check the power bank is on."],
     ["Signal check: no signal", "Check Pill VCC→3V3, GND, OUT→GPIO4 solder joints."],
     ["Signal check: pads loose / hum", "Press pads on, use fresh pads, clean skin, check the REF (left ear) lead; keep away from chargers."],
@@ -353,36 +353,36 @@ s += [PageBreak()]
 # ---------------------------------------------------------------- 11 file index
 s += [P("11 · FILE INDEX", "eyebrow"), P("What is in the handover folder", "h1")]
 s += [Preformatted("""Handover/
-  OpenHalo_Handbook.pdf      this handbook
-  OpenHalo_360.mp4           12-second 360-degree video of the headset
+  Ekagra_Handbook.pdf      this handbook
+  Ekagra_360.mp4           12-second 360-degree video of the headset
   STL/                                11 printable parts + README.md
   Code/
-    firmware/halo_wifi/halo_wifi.ino   MAIN firmware + student app (upload this)
-    firmware/halo_app.html             app source (edit, then paste into the .ino)
-    firmware/halo_wifi_previous/       previous Wi-Fi dashboard (backup)
-    firmware/halo_usb/halo_usb.ino     USB-serial streaming sketch
-    firmware/halo_dashboard.html       USB dashboard (Chrome/Edge, Web Serial)
-    firmware/halo_test/halo_test.ino   first bench/placement test firmware
+    firmware/ekagra_wifi/ekagra_wifi.ino   MAIN firmware + student app (upload this)
+    firmware/ekagra_app.html             app source (edit, then paste into the .ino)
+    firmware/ekagra_wifi_previous/       previous Wi-Fi dashboard (backup)
+    firmware/ekagra_usb/ekagra_usb.ino     USB-serial streaming sketch
+    firmware/ekagra_dashboard.html       USB dashboard (Chrome/Edge, Web Serial)
+    firmware/ekagra_test/ekagra_test.ino   first bench/placement test firmware
     blender/build_v3.py                parametric CAD: makes every STL
     blender/render_turntable.py        makes the 360-degree video
-    blender/openhalo_v3.blend editable Blender scene
+    blender/ekagra_v3.blend editable Blender scene
     3d_viewer/                         interactive 3D web page + model
   Images/                             renders, report card example, prototype photo""", ss["code"])]
 s += [Spacer(1, 6)] + img(os.path.join(REPO, "docs", "images", "prototype_bench.jpg"), 110 * mm, "Working prototype on the bench: ESP32-S3, BioAmp Pill and leads, Portronics power bank.")
 s += [PageBreak()]
 
 # ---------------------------------------------------------------- 12 code listings
-s += [P("12 · CODE LISTINGS", "eyebrow"), P("Firmware source (C++ part of halo_wifi.ino)", "h1"),
-      P("The web app (≈40 kB of HTML/CSS/JavaScript) is in the PAGE string and in halo_app.html; it is not printed here. "
+s += [P("12 · CODE LISTINGS", "eyebrow"), P("Firmware source (C++ part of ekagra_wifi.ino)", "h1"),
+      P("The web app (≈40 kB of HTML/CSS/JavaScript) is in the PAGE string and in ekagra_app.html; it is not printed here. "
         "Full source files are in the Code folder.", "small")]
-ino = open(os.path.join(REPO, "firmware", "halo_wifi", "halo_wifi.ino"), encoding="utf-8").read()
+ino = open(os.path.join(REPO, "firmware", "ekagra_wifi", "ekagra_wifi.ino"), encoding="utf-8").read()
 a = ino.index('R"HTML('); b = ino.index(')HTML"')
-cpp = ino[:a] + 'R"HTML( ...student app page, see halo_app.html... )HTML";' + ino[b + 7:]
+cpp = ino[:a] + 'R"HTML( ...student app page, see ekagra_app.html... )HTML";' + ino[b + 7:]
 s += code(cpp)
-s += [PageBreak(), P("USB streaming sketch (halo_usb.ino)", "h2")]
-s += code(open(os.path.join(REPO, "firmware", "halo_usb", "halo_usb.ino"), encoding="utf-8").read())
-s += [Spacer(1, 6), P("Key app functions (from halo_app.html)", "h2")]
-app = open(os.path.join(REPO, "app", "halo_app.html"), encoding="utf-8").read()
+s += [PageBreak(), P("USB streaming sketch (ekagra_usb.ino)", "h2")]
+s += code(open(os.path.join(REPO, "firmware", "ekagra_usb", "ekagra_usb.ino"), encoding="utf-8").read())
+s += [Spacer(1, 6), P("Key app functions (from ekagra_app.html)", "h2")]
+app = open(os.path.join(REPO, "app", "ekagra_app.html"), encoding="utf-8").read()
 js = app[app.index("// ---------------- signal processing"):app.index("// ---------------- link")]
 s += code(js)
 
