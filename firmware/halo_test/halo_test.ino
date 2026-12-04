@@ -1,5 +1,5 @@
 /*
-  Neurobooster Halo - bench / wireless / placement test firmware
+  OpenHalo - bench / wireless / placement test firmware
   ---------------------------------------------------------------
   Board   : ESP32-S3-WROOM (Arduino IDE: "ESP32S3 Dev Module"), esp32 core 3.x
   Sensor  : Upside Down Labs BioAmp EXG Pill, powered from 3V3
@@ -24,7 +24,7 @@
 // Test page served by the headset at http://192.168.4.1
 const char PAGE[] = R"HTML(<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neurobooster Halo - test</title>
+<title>OpenHalo - test</title>
 <style>
 :root{--bg:#0b1020;--card:#141b30;--line:#26304d;--txt:#e6ecff;--dim:#8a97bd;--ok:#3ddc97;--warn:#ffc857;--bad:#ff5d73;--acc:#5ee7ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,sans-serif}
@@ -46,7 +46,7 @@ button:hover{border-color:var(--acc)}
 #msg{font-weight:600}#testout{color:var(--dim);min-height:2.8em;white-space:pre-line}
 small{color:var(--dim)}
 </style></head><body>
-<header><h1>NEUROBOOSTER HALO &middot; test</h1>
+<header><h1>OPENHALO &middot; test</h1>
 <span class="chip">Link <b id="link">connecting...</b></span>
 <span class="chip">Samples/s <b id="sps">-</b></span>
 <span class="chip">Lost packets <b id="loss">-</b></span>
@@ -225,13 +225,13 @@ connect();
 setInterval(()=>{$('sps').textContent=secS;const lp=rx+lost?100*lost/(rx+lost):0;$('loss').textContent=lp.toFixed(1)+'%';
  $('rssi').textContent=rssi?rssi+' dBm ('+(rssi>-60?'strong':rssi>-75?'ok':'weak')+')':'-';
  const good=secS>=240&&secS<=260&&lp<1;
- $('linkmsg').textContent=secS==0?'Wireless check: no data. Is the laptop on the Neurobooster-Halo Wi-Fi?':good?'Wireless check: GOOD - full 250 samples/s, no loss.':'Wireless check: data is dropping. Move closer, keep the laptop out of other Wi-Fi traffic, check the battery.';
+ $('linkmsg').textContent=secS==0?'Wireless check: no data. Is the laptop on the OpenHalo Wi-Fi?':good?'Wireless check: GOOD - full 250 samples/s, no loss.':'Wireless check: data is dropping. Move closer, keep the laptop out of other Wi-Fi traffic, check the battery.';
  $('linkmsg').style.color=secS==0?'var(--dim)':good?'var(--ok)':'var(--warn)';secS=0;rx=0;lost=0},1000);
 </script></body></html>)HTML";
 
 // ------------------------------------------------------------------ settings
 #define USE_AP_MODE 1                    // 1 = headset makes its own Wi-Fi, 0 = join your router
-const char* AP_SSID  = "Neurobooster-Halo";
+const char* AP_SSID  = "OpenHalo";
 const char* AP_PASS  = "halo1234";       // at least 8 characters
 const char* STA_SSID = "Xyler-2.4g";   // used only when USE_AP_MODE is 0
 const char* STA_PASS = "Broposts@123";

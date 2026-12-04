@@ -1,8 +1,8 @@
 /*
-  Neurobooster Halo - Wi-Fi dashboard + Neuro Glider game (single file)
+  OpenHalo - Wi-Fi dashboard + Neuro Glider game (single file)
   Board: ESP32S3 Dev Module (esp32 core 3.x). No extra libraries.
   Wiring: Pill VCC -> 3V3, GND -> GND, OUT -> GPIO4
-  Use: join Wi-Fi "Neurobooster-Halo" (password halo1234), open http://192.168.4.1
+  Use: join Wi-Fi "OpenHalo" (password halo1234), open http://192.168.4.1
 */
 #include <WiFi.h>
 #include <WebServer.h>
@@ -10,14 +10,14 @@
 #include "mbedtls/sha1.h"
 #include "mbedtls/base64.h"
 
-const char* AP_SSID = "Neurobooster-Halo";
+const char* AP_SSID = "OpenHalo";
 const char* AP_PASS = "halo1234";          // at least 8 characters
 const int EEG_PIN = 4;                     // BioAmp EXG Pill OUT
 const int FS = 250;                        // samples per second
 
 const char PAGE[] = R"HTML(<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neurobooster Halo - Wi-Fi dashboard</title>
+<title>OpenHalo - Wi-Fi dashboard</title>
 <style>
 :root{--bg:#0b1020;--card:#141b30;--line:#26304d;--txt:#e6ecff;--dim:#8a97bd;--ok:#3ddc97;--warn:#ffc857;--bad:#ff5d73;--acc:#5ee7ff;--pink:#c77dff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,sans-serif}
@@ -38,7 +38,7 @@ button:hover{border-color:var(--acc)}button.main{background:#1d5c6b;border-color
 .big{font-size:30px;font-weight:700}.meter{height:14px;background:#0a0f1d;border-radius:7px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ee7ff,#c77dff);transition:width .3s}
 small{color:var(--dim)}#msg{font-weight:600}
 </style></head><body>
-<header><h1>NEUROBOOSTER HALO &middot; Wi-Fi dashboard</h1>
+<header><h1>OPENHALO &middot; Wi-Fi dashboard</h1>
 <span class="chip">Wi-Fi signal <b id="rssi">-</b></span><span class="chip">Lost packets <b id="lost">0</b></span>
 <span class="chip">Status <b id="st">connecting...</b></span>
 <span class="chip">Samples/s <b id="sps">-</b></span>

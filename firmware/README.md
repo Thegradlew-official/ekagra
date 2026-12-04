@@ -3,7 +3,7 @@
 | Sketch | Use |
 |---|---|
 | [`halo_wifi/`](halo_wifi) | **Main firmware.** Wi-Fi access point + the whole student app + WebSocket stream. Upload this one. |
-| [`halo_usb/`](halo_usb) | Bench testing over a USB cable. Prints one sample per line; pair it with [`app/usb_dashboard.html`](../app/usb_dashboard.html) or `neurobooster live`. |
+| [`halo_usb/`](halo_usb) | Bench testing over a USB cable. Prints one sample per line; pair it with [`app/usb_dashboard.html`](../app/usb_dashboard.html) or `openhalo live`. |
 | [`halo_test/`](halo_test) | First bench and pad-placement test: link stats, 4 signal lights, blink / jaw / eyes-closed tests. |
 | [`legacy/halo_wifi_previous/`](legacy/halo_wifi_previous) | Older Wi-Fi dashboard, kept for reference. |
 
@@ -49,10 +49,10 @@ arduino-cli upload  --fqbn esp32:esp32:esp32s3 -p COM7 firmware/halo_wifi
 ## Using `halo_wifi`
 
 1. Power the headset from the power bank.
-2. On the phone, join **Neurobooster-Halo-XXXX** (password `halo1234`).
+2. On the phone, join **OpenHalo-XXXX** (password `halo1234`).
    `XXXX` is the last 4 hex digits of the board's MAC address and is printed on the Serial Monitor.
    Write it on a sticker on each headset so students pick the right one.
-   Set `UNIQUE_SSID = false` to get the plain name `Neurobooster-Halo`.
+   Set `UNIQUE_SSID = false` to get the plain name `OpenHalo`.
 3. Open **http://192.168.4.1**.
 
 The LED blinks blue while waiting and turns green when a phone is connected. One phone per headset:

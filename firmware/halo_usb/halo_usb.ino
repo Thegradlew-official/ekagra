@@ -1,4 +1,4 @@
-// Neurobooster Halo - USB cable test (no Wi-Fi)
+// OpenHalo - USB cable test (no Wi-Fi)
 // Sends the BioAmp EXG Pill signal to the PC, 250 samples per second, one number per line.
 // Wiring: Pill VCC -> 3V3, GND -> GND, OUT -> GPIO4
 // Board: ESP32S3 Dev Module. Close Serial Monitor before opening halo_dashboard.html (Chrome/Edge).
