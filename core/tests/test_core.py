@@ -5,7 +5,7 @@ from neurobooster import SimulatedEEG, band_powers, focus_score, relative_band_p
 from neurobooster.cli import main
 from neurobooster.filters import bandpass, clean
 
-FS = 256.0
+FS = 250.0
 
 
 def sine(freq: float, seconds: float = 4.0, amp: float = 10.0) -> np.ndarray:

@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--count", type=int, default=None)
 
     for sp in (d, live):
-        sp.add_argument("--fs", type=float, default=256.0)
+        sp.add_argument("--fs", type=float, default=250.0)
         sp.add_argument("--window", type=float, default=2.0)
         sp.add_argument("--mains", type=float, default=50.0, help="mains frequency, 50 or 60")
 

@@ -14,7 +14,7 @@ class SimulatedEEG:
     tests and for contributors who don't own an EEG board yet.
     """
 
-    def __init__(self, fs: float = 256.0, state: str = "neutral", seed: int | None = None):
+    def __init__(self, fs: float = 250.0, state: str = "neutral", seed: int | None = None):
         if state not in {"neutral", "focused", "relaxed"}:
             raise ValueError("state must be 'neutral', 'focused' or 'relaxed'")
         self.fs = fs
@@ -46,12 +46,14 @@ class SimulatedEEG:
 
 
 class SerialSource:
-    """Reads samples streamed by the ESP32 firmware (one integer per line).
+    """Reads samples from `firmware/halo_usb` (one raw 12-bit ADC value per line, 250 Hz).
+
+    The DC offset of the raw values is removed later by `filters.clean`.
 
     Requires `pip install neurobooster[serial]`.
     """
 
-    def __init__(self, port: str, baud: int = 115200, fs: float = 256.0, adc_to_uv: float = 1.0):
+    def __init__(self, port: str, baud: int = 115200, fs: float = 250.0, adc_to_uv: float = 1.0):
         try:
             import serial  # type: ignore
         except ImportError as e:  # pragma: no cover
