@@ -1,5 +1,5 @@
 name: 🔌 Hardware test report
-description: Share results from running NeuroBooster on your hardware
+description: Share results from running OpenHalo on your hardware
 labels: ["hardware", "firmware"]
 body:
   - type: input

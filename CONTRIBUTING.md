@@ -1,4 +1,4 @@
-# Contributing to NeuroBooster
+# Contributing to OpenHalo
 
 Thanks for wanting to help! Every contribution counts: code, docs, testing on real hardware,
 design, or simply reporting a bug.
@@ -6,9 +6,9 @@ design, or simply reporting a bug.
 ## Ways to contribute
 
 - 🐛 **Report bugs** with the bug template
-- 💡 **Suggest features** in [Discussions → Ideas](https://github.com/Thegradlew-official/neurobooster/discussions)
-- 🧑‍💻 **Pick an issue**: start with [`good first issue`](https://github.com/Thegradlew-official/neurobooster/labels/good%20first%20issue)
-  or [`help wanted`](https://github.com/Thegradlew-official/neurobooster/labels/help%20wanted)
+- 💡 **Suggest features** in [Discussions → Ideas](https://github.com/Thegradlew-official/openhalo/discussions)
+- 🧑‍💻 **Pick an issue**: start with [`good first issue`](https://github.com/Thegradlew-official/openhalo/labels/good%20first%20issue)
+  or [`help wanted`](https://github.com/Thegradlew-official/openhalo/labels/help%20wanted)
 - 🔌 **Test hardware**: tell us which boards and amplifiers you tried
 - 📖 **Improve docs**: typos, tutorials, translations (Hindi welcome!)
 
@@ -26,8 +26,8 @@ Comment on an issue to claim it, so nobody duplicates work. If you go quiet for 
 ### Python toolkit
 
 ```bash
-git clone https://github.com/<your-username>/neurobooster
-cd neurobooster/core
+git clone https://github.com/<your-username>/openhalo
+cd openhalo/core
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest

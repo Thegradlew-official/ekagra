@@ -60,4 +60,4 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
-      - run: neurobooster demo --count 2
+      - run: openhalo demo --count 2
