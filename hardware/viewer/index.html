@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekagra v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed 3D stage as the hero, then a narrow engineering dossier (specs, electrodes, core, wiring, print plan). Single dark look by choice: the render stage is dark. */
+:root{
+  --bg:#090c11;
+  --panel:#0f141b;
+  --panel-2:#141b24;
+  --line:#1f2935;
+  --fg:#e6ecf2;
+  --muted:#8b97a4;
+  --glow:#46d2ff;
+  --warn:#ffb454;
+  --red:#ff5a6a;
+  --yellow:#ffd34d;
+  --display:"Chakra Petch", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.01em}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--glow)}
+.muted{color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+
+/* header */
+.top{padding-block:28px 18px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px}
+.top h1{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1;margin-top:6px}
+.top h1 span{color:var(--glow)}
+.top .lede{max-width:56ch;color:var(--muted)}
+
+/* stage */
+.stage{border-block:1px solid var(--line);background:radial-gradient(120% 90% at 50% 35%, #131b26 0%, #090c11 70%)}
+.stage-inner{position:relative;height:clamp(440px,72vh,780px);max-width:1600px;margin:0 auto;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:opacity .2s}
+.lbl i{width:9px;height:9px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 3px rgba(70,210,255,.18);flex:none}
+.lbl b{font:500 12px/1.25 var(--mono);color:var(--fg);background:rgba(9,12,17,.78);border:1px solid var(--line);padding:4px 8px;border-radius:4px}
+.lbl b small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.lbl.left{flex-direction:row-reverse}
+.lbl.int i{background:var(--warn);box-shadow:0 0 0 3px rgba(255,180,84,.18)}
+.views{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:max(14px, env(safe-area-inset-left,0px));display:flex;gap:6px;flex-wrap:wrap}
+.hint{position:absolute;right:max(14px, env(safe-area-inset-right,0px));top:14px;font:12px var(--mono);color:var(--muted)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:13px var(--mono);color:var(--muted)}
+
+.controls{border-bottom:1px solid var(--line);background:var(--panel)}
+.controls .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;padding-block:12px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group .gl{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+button.b{font:500 13px var(--body);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.b:hover{border-color:#2f3d4d}
+button.b[aria-pressed="true"]{border-color:var(--glow);color:var(--glow);background:rgba(70,210,255,.08)}
+button.b:focus-visible,button.sw:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.views button.b{background:rgba(15,20,27,.8);font-size:12px;padding:5px 10px}
+button.sw{display:flex;align-items:center;gap:8px;font:500 13px var(--body);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer}
+button.sw span{width:18px;height:18px;border-radius:50%;border:2px solid #000;flex:none}
+button.sw[aria-pressed="true"]{border-color:var(--fg)}
+
+/* spec strip */
+.specs{padding-block:28px;border-bottom:1px solid var(--line)}
+.specs .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.spec{background:var(--bg);padding:14px 16px}
+.spec .k{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.spec .v{font:600 22px var(--display);margin-top:2px}
+.spec .s{font-size:13px;color:var(--muted)}
+
+/* sections */
+section.doc{padding-block:48px;border-bottom:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:24px;max-width:68ch}
+.sec-head h2{font-size:clamp(24px,3vw,32px);font-weight:600}
+.sec-head p{color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.fig .cap{font:12px var(--mono);color:var(--muted);margin-top:10px}
+.figs{display:flex;flex-wrap:wrap;gap:16px}
+.figs .fig{flex:1 1 300px;min-width:0}
+.fig.wide svg{min-width:760px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--panel)}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.tbl table{min-width:640px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+
+ul.notes{margin:0;padding-left:18px;display:grid;gap:8px}
+ul.notes li::marker{color:var(--glow)}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(s,decimal-leading-zero);font:600 18px var(--display);color:var(--glow)}
+ol.steps b{display:block;font-weight:600}
+.callout{border:1px solid rgba(255,180,84,.4);background:rgba(255,180,84,.06);border-radius:8px;padding:16px 18px}
+.callout h3{font-size:18px;color:var(--warn);margin-bottom:8px}
+footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion: reduce){.lbl{transition:none}}
+</style>
+
+<style>
+.chip{display:inline-block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--warn);border:1px solid rgba(255,180,84,.45);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:3px}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Ekagra · wireless EEG headset · concept v3</div>
+      <h1>Eka<span>gra</span></h1>
+    </div>
+    <p class="lede">The printed v3 parts, loaded straight from the Blender files you print. The front is one printed visor with a recessed hex badge and a press-in lead slot. At the back, a power bank sleeve holds the Portronics 10,000 mAh pack, and a capsule-shaped ESP32-S3 + BioAmp box sticks to its centre. Only three electrode leads and one USB cable leave the box; you just plug the USB-A end into the power bank.</p>
+  </div>
+</header>
+
+<section class="stage" aria-label="3D model of the headset">
+  <div class="stage-inner" id="stageBox">
+    <canvas id="view" aria-label="Interactive 3D headset. Drag to rotate, scroll or pinch to zoom."></canvas>
+    <div id="labels"></div>
+    <div class="views" role="group" aria-label="Camera views">
+      <button class="b" data-view="hero">3/4 back</button>
+      <button class="b" data-view="front">Front</button>
+      <button class="b" data-view="side">Side</button>
+      <button class="b" data-view="back">Back</button>
+      <button class="b" data-view="top">Top</button>
+    </div>
+    <div class="hint">drag · zoom · explore</div>
+    <div class="loading" id="loading">Loading 3D model…</div>
+  </div>
+</section>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="group" role="group" aria-label="Display">
+      <span class="gl">View</span>
+      <button class="b" id="bExplode" aria-pressed="false">Exploded</button>
+      <button class="b" id="bXray" aria-pressed="false">X-ray</button>
+      <button class="b" id="bHead" aria-pressed="true">Head</button>
+      <button class="b" id="bCrown" aria-pressed="true">Crown arc</button>
+      <button class="b" id="bLabels" aria-pressed="true">Labels</button>
+      <button class="b" id="bSpin" aria-pressed="true">Spin</button>
+    </div>
+    <div class="group" role="group" aria-label="Colorway">
+      <span class="gl">Colorway</span>
+      <button class="sw" data-cw="arctic" aria-pressed="true"><span style="background:#e8edf2"></span>Arctic</button>
+      <button class="sw" data-cw="graphite" aria-pressed="false"><span style="background:#2a3039"></span>Graphite</button>
+      <button class="sw" data-cw="nova" aria-pressed="false"><span style="background:#22306a"></span>Nova</button>
+    </div>
+  </div>
+</div>
+
+<section class="specs">
+  <div class="wrap">
+    <div class="grid">
+      <div class="spec"><div class="k">Electrodes</div><div class="v">3 gel pads</div><div class="s">IN+ forehead · IN− / REF mastoids</div></div>
+      <div class="spec"><div class="k">Electronics</div><div class="v">ESP32-S3 + Pill</div><div class="s">capsule box, 93 × 38 × 22 mm</div></div>
+      <div class="spec"><div class="k">Power</div><div class="v">10,000 mAh</div><div class="s">Portronics slim, 140 × 68 × 16 mm</div></div>
+      <div class="spec"><div class="k">Box mount</div><div class="v">Stick-on</div><div class="s">VHB tape, cable channel underneath</div></div>
+      <div class="spec"><div class="k">Wire grooves</div><div class="v">3.6 mm deep</div><div class="s">two wires side by side</div></div>
+      <div class="spec"><div class="k">Printed parts</div><div class="v">11 files</div><div class="s">all single solids, no supports</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="doc">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Back module</div>
+      <h2>Two boxes, back to back</h2>
+      <p>The power bank and the electronics stay separate parts, so you can charge the bank or open the ESP box without touching the other. Turn on Exploded to see how they come apart.</p>
+    </div>
+    <div class="two">
+      <ul class="notes">
+        <li><b>Power bank sleeve.</b> The bank slides in from the port end, ports facing out, and clicks past two small bumps. The orange shows through the ribbed slots. A thumb hole in the closed end pushes it out.</li>
+        <li><b>Capsule ESP box.</b> A capsule with rounded ends and chamfered rims, stuck to the middle of the sleeve, 15 mm deep inside so the USB-C plug and soldered wires fit. The bare ESP32-S3 DevKitC-1 (62.7 × 25.4 mm) lies along its length; the BioAmp Pill (25.4 × 10 mm) sits across the rounded end. A snap lid closes it, with a light slit over the RGB LED.</li>
+        <li><b>USB-C closed inside.</b> The USB end of the box is solid. A right-angle USB-C plug sits inside it, pointing down through a hole in the floor.</li>
+        <li><b>Cable channel.</b> The cable runs out through a channel in the underside of the box, between the box and the sleeve, to the bank's port end. It stays fitted; you only plug and unplug the USB-A end at the bank.</li>
+      </ul>
+      <ul class="notes">
+        <li><b>Three leads out.</b> One open slot at the rounded end. Lay the three leads in before closing the lid, so the metal snap tips never have to pass through a hole. The ear leads go straight to the mastoid pads; the forehead lead runs over the sleeve and along the rear arm, side arm and visor grooves.</li>
+        <li><b>Rear arms.</b> Each one runs from the side hub to a lug on the head side of the sleeve and is held with one Ø2 mm pin.</li>
+        <li><b>One-piece front.</b> The separate front hub is gone. The visor has a recessed hex badge and an open slot at the bottom centre: press the forehead lead in from the inside. Its band now sits flat on the print bed.</li>
+        <li><b>Not printed yet.</b> Print the ESP box first to check the board fit and that your right-angle USB-C plug fits in the 8–9 mm space at the USB end.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="doc">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Print list</div>
+      <h2>Files in "STL updated files"</h2>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>File</th><th>Qty</th><th>Size (mm)</th><th>Print</th></tr></thead>
+      <tbody>
+        <tr><td class="n">sleeve.stl</td><td class="n">1</td><td class="n">145 × 73 × 31</td><td>Standing upright on its closed end<span class="chip">new</span></td></tr>
+        <tr><td class="n">esp_box.stl</td><td class="n">1</td><td class="n">93 × 38 × 20</td><td>Flat underside down<span class="chip">new</span></td></tr>
+        <tr><td class="n">esp_lid.stl</td><td class="n">1</td><td class="n">93 × 38 × 4</td><td>Outer face down<span class="chip">new</span></td></tr>
+        <tr><td class="n">yoke_L.stl, yoke_R.stl</td><td class="n">1 + 1</td><td class="n">27 × 56 × 10</td><td>Flat<span class="chip">new shape</span></td></tr>
+        <tr><td class="n">visor.stl</td><td class="n">1</td><td class="n">167 × 102 × 20</td><td>On its edge<span class="chip">one piece</span></td></tr>
+        <tr><td class="n">arm_L.stl, arm_R.stl</td><td class="n">1 + 1</td><td class="n">70 × 76 × 14</td><td>Head side down<span class="chip">deeper groove</span></td></tr>
+        <tr><td class="n">crown_arc.stl</td><td class="n">1</td><td class="n">160 × 48 × 4.5</td><td>Flat, optional</td></tr>
+        <tr><td class="n">hub_cap.stl</td><td class="n">2</td><td class="n">Ø13.7 × 2.9</td><td>Flat</td></tr>
+        <tr><td class="n">snap_cap.stl</td><td class="n">3</td><td class="n">Ø14 × 8</td><td>Flat, red / yellow / white</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Ekagra concept v3. The 3D model is the exact Blender geometry of the STL files; the head, gel pads, leads, power bank and boards are stand-ins for scale. Not test-printed yet.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(function(){
+  const box = document.getElementById('stageBox');
+  const canvas = document.getElementById('view');
+  const loading = document.getElementById('loading');
+  if (!window.THREE || !THREE.GLTFLoader) { loading.textContent = 'The 3D library did not load. Check your connection and reload.'; return; }
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const V = (x,y,z)=>new THREE.Vector3(x,y,z);
+  const col = h=>new THREE.Color(h).convertSRGBToLinear();
+  const RX=7.6, RY=9.2, RZ=9.8;            // head ellipsoid radii in cm (same head the parts were modelled on)
+  const MM = 0.1;                         // GLB is in mm, scene is in cm
+
+  // ---------- renderer / scene ----------
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  renderer.setClearColor(0x000000, 0);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
+  const VIEWS={hero:V(-30,9,-34), front:V(0,3,46), side:V(46,3,0), back:V(-4,4,-48), top:V(0.1,48,-6)};
+  camera.position.copy(VIEWS.hero);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.target.set(0, -1, -1.5);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 16; controls.maxDistance = 95;
+  controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.8;
+  controls.enablePan = false;
+
+  (function(){
+    const pm = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    env.add(new THREE.Mesh(new THREE.BoxGeometry(100,100,100), new THREE.MeshBasicMaterial({color:col('#1a212b'), side:THREE.BackSide})));
+    const panel = (w,h,c,pos,look)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({color:new THREE.Color(c,c,c), side:THREE.DoubleSide})); m.position.copy(pos); m.lookAt(look); env.add(m);};
+    panel(40,40,4, V(0,45,10), V(0,0,0)); panel(30,60,2, V(45,10,20), V(0,0,0)); panel(30,60,2.2, V(-40,10,-30), V(0,0,0));
+    scene.environment = pm.fromScene(env, 0.04).texture;
+  })();
+  scene.add(new THREE.HemisphereLight(col('#d6e6ff'), col('#141920'), 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-8, 14, -12); scene.add(key);
+  key.castShadow = true; key.shadow.mapSize.set(2048,2048);
+  Object.assign(key.shadow.camera, {left:-19, right:19, top:19, bottom:-19, near:1, far:80});
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.04; key.shadow.radius = 3;
+  const key2 = new THREE.DirectionalLight(0xffffff, 0.9); key2.position.set(10, 12, 14); scene.add(key2);
+  const rim = new THREE.DirectionalLight(col('#9fdcff'), 1.1); rim.position.set(12, 6, -10); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-8, -3, 10); scene.add(fill);
+
+  // ---------- materials ----------
+  const M = {
+    shell: new THREE.MeshPhysicalMaterial({color:col('#e8edf2'), roughness:0.34, metalness:0, clearcoat:0.6, clearcoatRoughness:0.25, side:THREE.DoubleSide}),
+    trim: new THREE.MeshPhysicalMaterial({color:col('#1c222a'), roughness:0.45, metalness:0.15, clearcoat:0.4, side:THREE.DoubleSide}),
+    glow: new THREE.MeshStandardMaterial({color:col('#46d2ff'), emissive:col('#46d2ff'), emissiveIntensity:1.4, roughness:0.4}),
+    metal: new THREE.MeshStandardMaterial({color:col('#c9d0d8'), roughness:0.25, metalness:1}),
+    head: new THREE.MeshPhysicalMaterial({color:col('#56606c'), roughness:0.5, clearcoat:0.18, clearcoatRoughness:0.55, side:THREE.DoubleSide}),
+    headSkin: new THREE.MeshPhysicalMaterial({color:col('#56606c'), roughness:0.5, clearcoat:0.18, clearcoatRoughness:0.55}),
+    bank: new THREE.MeshPhysicalMaterial({color:col('#f2a12a'), roughness:0.55, clearcoat:0.2}),
+    pcb: new THREE.MeshStandardMaterial({color:col('#143a7a'), roughness:0.55}),
+    pill: new THREE.MeshStandardMaterial({color:col('#5b37a0'), roughness:0.5}),
+    cable: new THREE.MeshStandardMaterial({color:col('#111418'), roughness:0.6}),
+  };
+  const shellMats = [M.shell, M.trim];
+  const wireMat = c=>new THREE.MeshStandardMaterial({color:col(c), roughness:0.5, emissive:col(c), emissiveIntensity:0.25});
+  const sph = new THREE.SphereGeometry(1, 64, 48);
+
+  // ---------- head mannequin (same sculpt as concept v1) ----------
+  const headGroup = new THREE.Group(); scene.add(headGroup);
+  (function buildHead(){
+    const sm=x=>{x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x);};
+    const g2=(x,y,x0,y0,sx,sy)=>Math.exp(-((x-x0)*(x-x0)/(2*sx*sx)+(y-y0)*(y-y0)/(2*sy*sy)));
+    // monotone cubic interpolation (no ripples between keys)
+    const mono=K=>{ const P=K.slice().reverse(), n=P.length, xs=P.map(p=>p[0]), ys=P.map(p=>p[1]), d=[], m=new Array(n);
+      for(let i=0;i<n-1;i++) d.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));
+      m[0]=d[0]; m[n-1]=d[n-2]; for(let i=1;i<n-1;i++) m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+      for(let i=0;i<n-1;i++){ if(d[i]===0){m[i]=m[i+1]=0;continue;} const a=m[i]/d[i], b=m[i+1]/d[i], s=a*a+b*b; if(s>9){ const t=3/Math.sqrt(s); m[i]=t*a*d[i]; m[i+1]=t*b*d[i]; } }
+      return y=>{ if(y<=xs[0]) return ys[0]; if(y>=xs[n-1]) return ys[n-1]; let i=0; while(y>xs[i+1]) i++; const h=xs[i+1]-xs[i], t=(y-xs[i])/h, t2=t*t, t3=t2*t;
+        return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1]; }; };
+    const YJ=-4.5, kJ=Math.sqrt(1-(YJ/RY)*(YJ/RY)), YB=-15.2, kU=Math.sqrt(1-(3.5/RY)*(3.5/RY));
+    const fA=mono([[-3.5,RX*kU],[YJ,RX*kJ],[-6,5.95],[-7.5,5.35],[-9,4.45],[-10.2,3.75],[-11.3,3.7],[-13,3.8],[YB,4.3]]);
+    const fF=mono([[-3.5,RZ*kU],[YJ,RZ*kJ],[-6,8.3],[-8,7.85],[-9.4,7.3],[-10.2,6.6],[-10.9,4.9],[-11.6,3.4],[-13,3.0],[YB,3.4]]);
+    const fB=mono([[-3.5,RZ*kU],[YJ,RZ*kJ],[-6,7.4],[-7.5,5.6],[-9,4.8],[-11,4.55],[YB,5.0]]);
+    const key=(f,y)=>f(y), KA=fA, KF=fF, KB=fB;
+    const C=240, R1=120, R2=96, rows=[], pos=[], idx=[];
+    const phJ=Math.acos(YJ/RY);
+    for(let i=0;i<=R1;i++){ const ph=phJ*i/R1; rows.push({y:RY*Math.cos(ph), k:Math.sin(ph), e:true}); }
+    for(let i=1;i<=R2;i++) rows.push({y:YJ+(YB-YJ)*i/R2, e:false});
+    for(const r of rows){
+      let a,cf,cb; if(r.e){ a=RX*r.k; cf=cb=RZ*r.k; } else { a=key(KA,r.y); cf=key(KF,r.y); cb=key(KB,r.y); }
+      for(let j=0;j<=C;j++){
+        const th=Math.PI+j/C*Math.PI*2, s=Math.sin(th), c=Math.cos(th), cc=c>=0?cf:cb;
+        let x=a*s, z=cc*c; const y=r.y;
+        const front=sm((c-0.15)/0.5); let d=0;
+        if(front>0 && y<2.6 && y>-11.2){
+          const ax=Math.abs(x);
+          d+= 0.38*g2(ax,y,2.5,0.55,1.35,0.38);       // brow ridge
+          d+=-0.85*g2(ax,y,2.75,-0.65,0.95,0.62);     // eye socket
+          d+= 0.5*g2(ax,y,2.75,-0.72,0.68,0.44);      // closed eyelid
+          d+=-0.25*g2(ax,y,1.4,-0.3,0.5,0.6);         // inner eye corner
+          d+= 0.36*g2(ax,y,3.8,-2.8,1.1,0.9);         // cheekbone
+          d+=-0.22*g2(ax,y,4.6,-5.6,1.0,1.4);         // cheek hollow
+          if(y<0.4&&y>-4.6){ const t=(0.4-y)/4.8; let h=0.3+1.7*Math.pow(sm(t/0.84),1.2); if(t>0.84) h*=1-sm((t-0.84)/0.12); const sx=0.36+0.42*t*t+0.12*t; d+=h*Math.exp(-x*x/(2*sx*sx)); } // nose
+          d+= 0.45*g2(ax,y,0.95,-3.75,0.45,0.4);      // nostril wings
+          d+= 0.3*g2(ax,y,0,-5.05,1.15,0.42);         // upper lip
+          d+= 0.28*g2(ax,y,0,-6.0,0.95,0.32);         // lower lip
+          d+=-0.22*g2(ax,y,0,-5.52,1.05,0.09);        // mouth line
+          d+=-0.12*g2(ax,y,0,-4.45,0.3,0.35);         // philtrum
+          d+= 0.5*g2(ax,y,0,-8.7,1.5,1.0);            // chin
+          d*=front;
+        }
+        if(d){ const nx=x/(a*a+1e-6), nz=z/(cc*cc+1e-6), L=Math.hypot(nx,nz)||1; x+=nx/L*d; z+=nz/L*d; }
+        pos.push(x,y,z);
+      }
+    }
+    const W=C+1;
+    for(let i=0;i<rows.length-1;i++) for(let j=0;j<C;j++){ const p=i*W+j, q=p+1, u=p+W, v=u+1; idx.push(p,u,q, q,u,v); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+    { const s=(R1>>1)*W+(C>>1), pa=g.attributes.position, na=g.attributes.normal;
+      if(pa.getX(s)*na.getX(s)+pa.getY(s)*na.getY(s)+pa.getZ(s)*na.getZ(s)<0){ for(let i=0;i<idx.length;i+=3){ const t=idx[i+1]; idx[i+1]=idx[i+2]; idx[i+2]=t; } g.setIndex(idx); g.computeVertexNormals(); } }
+    const n=g.attributes.normal;
+    for(let i=0;i<rows.length;i++){ const p=i*W, q=i*W+C; const nx=n.getX(p)+n.getX(q), ny=n.getY(p)+n.getY(q), nz=n.getZ(p)+n.getZ(q), L=Math.hypot(nx,ny,nz)||1; n.setXYZ(p,nx/L,ny/L,nz/L); n.setXYZ(q,nx/L,ny/L,nz/L); }
+    for(let j=0;j<=C;j++) n.setXYZ(j,0,1,0);
+    headGroup.add(new THREE.Mesh(g, M.headSkin));
+    // ears
+    for(const sgn of [1,-1]){
+      const ear=new THREE.Group(), shape=new THREE.Group(); ear.add(shape); shape.scale.set(1,1.5,1);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(0.92,0.27,20,72,Math.PI*1.75), M.head); rim.rotation.z=Math.PI*1.25; shape.add(rim);
+      const bowl=new THREE.Mesh(sph, M.head); bowl.scale.set(0.82,0.85,0.3); bowl.position.set(0.05,-0.05,-0.18); shape.add(bowl);
+      const lobe=new THREE.Mesh(sph, M.head); lobe.scale.set(0.42,0.38,0.24); lobe.position.set(0.12,-1.05,0.02); shape.add(lobe);
+      const tragus=new THREE.Mesh(sph, M.head); tragus.scale.set(0.22,0.3,0.2); tragus.position.set(-0.75,-0.35,0.05); shape.add(tragus);
+      ear.position.set(sgn*7.62,-1.1,-0.45); ear.scale.x=sgn; ear.rotation.y=sgn*Math.PI/2; ear.rotateX(-0.1);
+      headGroup.add(ear);
+    }
+  })();
+
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(7,7.4,0.8,64), new THREE.MeshStandardMaterial({color:col('#141a22'), roughness:0.6, metalness:0.3}));
+  ped.position.set(0,-14.9,-0.9); headGroup.add(ped);
+  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(7.05,0.06,8,128), M.glow); pedRing.rotation.x=Math.PI/2; pedRing.position.set(0,-14.5,-1.2); headGroup.add(pedRing);
+  (function(){
+    const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+    const gr=g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba(0,0,0,0.55)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gr; g.fillRect(0,0,128,128);
+    const sh=new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false}));
+    sh.rotation.x=-Math.PI/2; sh.position.set(0,-15.32,-2); scene.add(sh);
+  })();
+  function enormal(p){ return V(p.x/RX/RX, p.y/RY/RY, p.z/RZ/RZ).normalize(); }
+  function surf(thDeg, y, gap){
+    const th=thDeg*Math.PI/180, k=Math.sqrt(Math.max(1e-4, 1-(y/RY)*(y/RY)));
+    const p=V(RX*k*Math.sin(th), y, RZ*k*Math.cos(th));
+    return p.add(enormal(p).multiplyScalar(gap));
+  }
+  const ss = x=>{x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x);};
+
+  // ---------- part groups (so they can explode) ----------
+  const G = {};
+  const mk = (name, vec)=>{ const g=new THREE.Group(); g.userData.explode=vec; scene.add(g); G[name]=g; return g; };
+  mk('visor', V(0,0.8,3.2)); mk('hubF', V(0,0.2,6.2)); mk('crown', V(0,4.2,0));
+  mk('armL', V(3.4,0.3,0)); mk('armR', V(-3.4,0.3,0));
+  mk('yokeL', V(5.0,-0.6,-2.2)); mk('yokeR', V(-5.0,-0.6,-2.2));
+  mk('sleeve', V(0,-0.6,-4.6)); mk('bank', V(15,-0.6,-4.6));
+  mk('espBox', V(0,-0.6,-9.0)); mk('espLid', V(0,-0.6,-12.5)); mk('boards', V(0,-0.6,-9.0));
+  mk('cable', V(0,0,0)); mk('wires', V(0,0,0)); mk('pads', V(0,0,0)); mk('leads', V(0,0,0)); mk('glows', V(0,0,0));
+  const internals = [];
+
+  // ---------- load the real parts ----------
+  const PART = {                // GLB node -> [group, material]
+    visor:['visor','shell'], front_hub:['hubF','shell'], crown:['crown','shell'],
+    arm:['armL','shell'], arm_R:['armR','shell'], hub_cap:['armL','trim'], hub_cap_R:['armR','trim'],
+    yoke:['yokeL','shell'], yoke_R:['yokeR','shell'],
+    sleeve:['sleeve','shell'], bankv:['bank','bank'],
+    esp_box:['espBox','shell'], esp_lid:['espLid','trim'],
+    espv:['boards','pcb'], modv:['boards','metal'], pillv:['boards','pill'], cable:['cable','cable'],
+  };
+  new THREE.GLTFLoader().load('ekagra_v3.json', gltf=>{
+    const found = [];
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse(o=>{
+      if(!o.isMesh) return;
+      let n=o, name=null; while(n){ if(PART[n.name]){ name=n.name; break; } n=n.parent; }
+      if(!name) return;
+      const [g, m] = PART[name];
+      const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.scale(MM,MM,MM);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, M[m]); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = name;
+      G[g].add(mesh); found.push(name);
+      if(['espv','modv','pillv','bankv'].includes(name)) internals.push(mesh);
+    });
+    if(!found.length){ loading.textContent = 'The headset model did not load.'; return; }
+    loading.hidden = true;
+  }, undefined, ()=>{ loading.textContent = 'The headset model (ekagra_v3.json) did not load. Reload the page.'; });
+
+  // light line in the visor's outer channel, and the light slit on the ESP lid
+  (function(){
+    const pts=[]; for(let t=-60;t<=60;t+=2){ const r=t*Math.PI/180; pts.push(V(7.73*Math.sin(r), 4.575, 9.63*Math.cos(r))); }
+    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,0.06,8,false), M.glow); G.visor.add(m);
+    const slit=new THREE.Mesh(new THREE.BoxGeometry(0.17,1.4,0.06), M.glow); slit.position.set(2.4,-3.0,-14.09); G.espLid.add(slit);
+  })();
+
+  // ---------- gel pads + leads ----------
+  const foamMat=new THREE.MeshStandardMaterial({color:col('#f2f4f6'), roughness:0.9});
+  const gelMat=new THREE.MeshPhysicalMaterial({color:col('#9fd8ff'), roughness:0.2, transparent:true, opacity:0.75});
+  function gelPad(pos, colorHex){
+    const n=enormal(pos); const g=new THREE.Group(); g.position.copy(pos); g.quaternion.setFromUnitVectors(V(0,1,0), n); G.pads.add(g);
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,0.08,40), foamMat));
+    const gel=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.1,32), gelMat); gel.position.y=-0.02; g.add(gel);
+    const snap=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.3,24), M.metal); snap.position.y=0.19; g.add(snap);
+    const clip=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.22,24), wireMat(colorHex)); clip.position.y=0.42; g.add(clip);
+    return {snap: pos.clone().addScaledVector(n,0.55), n};
+  }
+  function coil(points, colorHex, turns, radius){
+    const path=new THREE.CatmullRomCurve3(points); const N=420; const fr=path.computeFrenetFrames(N,false); const pts=[];
+    for(let i=0;i<=N;i++){ const u=i/N, p=path.getPointAt(u), k=Math.min(1, Math.min(u,1-u)*9), a=u*turns*Math.PI*2;
+      pts.push(p.clone().addScaledVector(fr.normals[i],Math.cos(a)*radius*k).addScaledVector(fr.binormals[i],Math.sin(a)*radius*k)); }
+    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),N*3,0.045,6,false), wireMat(colorHex)); G.leads.add(m); return m;
+  }
+  const RED='#ff5a6a', YEL='#ffd34d', WHT='#e6ecf2';
+  const padF=gelPad(surf(0,2.15,0.05), RED);
+  const padL=gelPad(surf(118,-3.8,0.1), WHT);     // REF, wearer's left (+x)
+  const padR=gelPad(surf(-118,-3.8,0.1), YEL);    // IN-, wearer's right
+  const portF=V(0,3.85,9.1);
+  coil([portF, portF.clone().add(V(0,-0.6,0.6)), padF.snap.clone().addScaledVector(padF.n,1.0), padF.snap], RED, 9, 0.16);
+  // the box's three lead holes (inner end of the ESP box)
+  const hL=V(-4.75,-2.92,-13.3), hR=V(-4.75,-3.08,-13.3);
+  coil([hL, hL.clone().add(V(-0.6,0,-0.2)), V(-3,-7.6,-12.4), V(4.5,-7.2,-8.5), padL.snap.clone().addScaledVector(padL.n,1.2), padL.snap], WHT, 14, 0.15);
+  coil([hR, hR.clone().add(V(-0.7,0,-0.2)), V(-6,-7.4,-11.8), V(-6.5,-6.8,-8.0), padR.snap.clone().addScaledVector(padR.n,1.2), padR.snap], YEL, 14, 0.15);
+  // forehead lead inside the grooves: box -> left rear arm -> left side arm -> visor -> front hub (shown in X-ray)
+  (function(){
+    const mm=[[-48,-30,-132],[-50,-12,-130],[-35,9,-122],[20,9,-118],[50,0,-100],[58,-15,-86],[66,-15,-82],[74,-15,-75],[79.5,-15,-65],[81,-15,-54],[81,-15,-42],[78,-10,-36],
+              [76,-8,-40],[76,0,-39],[76,14,-36],[76,28,-31],[76,40,-24],[76,46,-16],[76,46,2],[74,46,18],[69.6,46,33.7],[60.4,46,53.6],[46.5,46,71.6],[24.6,46,86.7],[0,46,91.2],[0,41,91.2],[0,38.5,90.6]];
+    const pts=mm.map(p=>V(p[0]*MM,p[1]*MM,p[2]*MM));
+    G.wires.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,0.07,6,false), wireMat(RED)));
+  })();
+  G.wires.visible=false;
+
+  // ---------- labels ----------
+  const labelsEl=document.getElementById('labels'); const anchors=[];
+  function anchor(group, worldPos, title, sub, internal, dy){
+    const o=new THREE.Object3D(); o.position.copy(worldPos); group.add(o);
+    const el=document.createElement('div'); el.className='lbl'+(internal?' int':''); el.innerHTML='<i></i><b'+(dy?' style="transform:translateY('+dy+'px)"':'')+'>'+title+(sub?'<small>'+sub+'</small>':'')+'</b>';
+    labelsEl.appendChild(el); anchors.push({o,el,internal}); return o;
+  }
+  anchor(G.visor, V(0,4.6,9.75), 'Hex badge', 'one-piece visor'); anchor(G.visor, V(0,3.9,9.0), 'Lead slot', 'press the forehead lead in', false, 34);
+  anchor(G.visor, V(-5.6,4.58,7.0), 'Light line', 'status / game feedback', false, -30);
+  anchor(G.armL, V(8.7,-0.9,-3.4), 'Side hub', 'deeper 3.6 mm groove');
+  anchor(G.sleeve, V(-4.2,-1.5,-12.1), 'Power bank sleeve', 'orange shows through the ribs', false, -26);
+  anchor(G.espBox, V(1.5,-1.6,-14.2), 'Capsule ESP box', 'ESP32-S3 + BioAmp Pill', false, -36);
+  anchor(G.espBox, V(-4.75,-3,-13.3), '3 leads out', 'open slot · IN+ IN− REF', false, 34);
+  anchor(G.cable, V(7.0,-3.0,-12.15), 'USB cable', 'fixed in the box · USB-A to the bank', false, 30);
+  anchor(G.yokeL, V(6.6,-1.5,-8.2), 'Rear arm', 'pins into the sleeve lug', false, 26);
+  anchor(G.pads, padF.snap.clone(), 'Forehead gel pad', 'Fpz · IN+', false, 18);
+  anchor(G.pads, padL.snap.clone(), 'Left mastoid pad', 'REF', false, 18);
+  anchor(G.pads, padR.snap.clone(), 'Right mastoid pad', 'IN−', false, 18);
+  anchor(G.crown, V(0,9.9,0.6), 'Crown arc', 'optional');
+  anchor(G.bank, V(-2,-1,-1.9+(-9.9)+0.8), 'Power bank', 'Portronics 10,000 mAh', true, -40);
+  anchor(G.boards, V(0.47,-3,-12.64), 'ESP32-S3', 'bare DevKitC-1', true, 24);
+  anchor(G.boards, V(-3.3,-3,-12.5), 'BioAmp EXG Pill', 'EEG front end', true, -24);
+  anchor(G.espBox, V(4.2,-3.0,-12.1), 'Cable channel', 'underside of the box', true, 52);
+
+  // ---------- UI ----------
+  const state={explode:0, explodeT:0, xray:0, xrayT:0, labels:true};
+  const $=id=>document.getElementById(id);
+  function toggle(btn, fn){ btn.addEventListener('click',()=>{ const on=btn.getAttribute('aria-pressed')!=='true'; btn.setAttribute('aria-pressed', on); fn(on); }); }
+  toggle($('bExplode'), on=>{ state.explodeT=on?1:0; });
+  toggle($('bXray'), on=>{ state.xrayT=on?1:0; });
+  toggle($('bHead'), on=>{ headGroup.visible=on; });
+  toggle($('bCrown'), on=>{ G.crown.visible=on; });
+  toggle($('bLabels'), on=>{ state.labels=on; labelsEl.hidden=!on; });
+  const spinBtn=$('bSpin'); spinBtn.setAttribute('aria-pressed', controls.autoRotate);
+  toggle(spinBtn, on=>{ controls.autoRotate=on; });
+  const CW={ arctic:{shell:'#e8edf2', trim:'#1c222a', glow:'#46d2ff'}, graphite:{shell:'#2a3039', trim:'#0e1115', glow:'#ffb454'}, nova:{shell:'#22306a', trim:'#0f1530', glow:'#ff6bd6'} };
+  function applyCW(name){
+    const c=CW[name]; M.shell.color.copy(col(c.shell)); M.trim.color.copy(col(c.trim));
+    M.glow.color.copy(col(c.glow)); M.glow.emissive.copy(col(c.glow));
+    document.documentElement.style.setProperty('--glow', c.glow);
+    document.querySelectorAll('[data-cw]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.cw===name));
+  }
+  document.querySelectorAll('[data-cw]').forEach(b=>b.addEventListener('click',()=>applyCW(b.dataset.cw)));
+  let tween=null;
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+    tween={from:camera.position.clone(), to:VIEWS[b.dataset.view].clone(), t:0};
+    controls.autoRotate=false; spinBtn.setAttribute('aria-pressed', false);
+  }));
+
+  function resize(){ const w=box.clientWidth, h=box.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(box); resize();
+  if (box.clientWidth<560) camera.position.setLength(58);
+
+  const headMats=[M.head, M.headSkin];
+  function setXray(x){
+    const tr=x>0.01;
+    for(const m of shellMats){ if(m.transparent!==tr){ m.transparent=tr; m.needsUpdate=true; } m.opacity=1-0.82*x; m.depthWrite=!tr; }
+    for(const hm of headMats){ if(hm.transparent!==tr){ hm.transparent=tr; hm.needsUpdate=true; } hm.opacity=1-0.6*x; hm.depthWrite=!tr; }
+  }
+  headGroup.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+  ped.castShadow=false;
+
+  const studioBg=(function(){ const c=document.createElement('canvas'); c.width=c.height=1024; const g=c.getContext('2d');
+    const gr=g.createRadialGradient(512,430,30,512,520,780); gr.addColorStop(0,'#223040'); gr.addColorStop(0.5,'#0f151d'); gr.addColorStop(1,'#05070a');
+    g.fillStyle=gr; g.fillRect(0,0,1024,1024); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; })();
+  function applyState(){
+    for(const g of Object.values(G)) g.position.copy(g.userData.explode).multiplyScalar(state.explode);
+    G.wires.visible = state.xray>0.05 && state.explode<0.05;
+    G.leads.visible = state.explode<0.05; G.cable.visible = state.explode<0.05;
+    const showIn = state.xray>0.05 || state.explode>0.05;
+    for(const m of internals) if(m.name!=='bankv') m.visible = showIn;
+  }
+  window.ekagraPhoto=function(o){
+    o=o||{}; const w=o.w||2400, h=o.h||1600;
+    applyCW(o.cw||'arctic');
+    state.explode=state.explodeT=o.explode||0; state.xray=state.xrayT=o.xray||0; setXray(state.xray); applyState();
+    headGroup.visible=o.head!==false; G.crown.visible=o.crown!==false;
+    controls.autoRotate=false; tween=null;
+    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(w,h,false);
+    camera.aspect=w/h; camera.fov=o.fov||28; if(o.pos) camera.position.set(o.pos[0],o.pos[1],o.pos[2]);
+    if(o.target) controls.target.set(o.target[0],o.target[1],o.target[2]);
+    camera.updateProjectionMatrix(); camera.lookAt(controls.target);
+    scene.background=studioBg; renderer.render(scene,camera);
+    const url=canvas.toDataURL('image/png');
+    scene.background=null; renderer.setPixelRatio(pr); camera.fov=32; resize();
+    return url;
+  };
+
+  const tmp=V(0,0,0), camDir=V(0,0,0), headC=V(0,-1,-1.5);
+  let last=performance.now();
+  function frameLoop(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now;
+    const k=reduceMotion?1:1-Math.pow(0.002,dt);
+    state.explode+=(state.explodeT-state.explode)*k; if(Math.abs(state.explodeT-state.explode)<1e-3) state.explode=state.explodeT;
+    const px=state.xray; state.xray+=(state.xrayT-state.xray)*k; if(Math.abs(state.xrayT-state.xray)<1e-3) state.xray=state.xrayT;
+    if(px!==state.xray || state.xray>0) setXray(state.xray);
+    applyState();
+    if(tween){ tween.t=Math.min(1,tween.t+dt/0.7); const e=ss(tween.t); const len=tween.from.length()*(1-e)+tween.to.length()*e; camera.position.copy(tween.from).lerp(tween.to,e).setLength(len); if(tween.t>=1) tween=null; }
+    controls.update();
+    renderer.render(scene,camera);
+    if(state.labels){
+      const w=box.clientWidth, h=box.clientHeight; camDir.copy(camera.position).sub(headC).normalize();
+      const showInt = state.xray>0.5 || state.explode>0.5;
+      for(const a of anchors){
+        a.o.getWorldPosition(tmp);
+        const facing = tmp.clone().sub(headC).normalize().dot(camDir);
+        let vis = a.internal ? showInt : (facing>0.1 || state.explode>0.5);
+        if (a.o.parent===G.crown && !G.crown.visible) vis=false;
+        if ((a.o.parent===G.cable || a.o.parent===G.pads) && state.explode>0.5) vis=false;
+        tmp.project(camera);
+        const x=(tmp.x*0.5+0.5)*w, y=(-tmp.y*0.5+0.5)*h;
+        if(tmp.z>1) vis=false;
+        a.el.style.opacity = vis?1:0;
+        const left = x < w/2;
+        a.el.classList.toggle('left', left);
+        a.el.style.transform = 'translate('+(left? x-a.el.offsetWidth+4.5 : x-4.5)+'px,'+(y-a.el.offsetHeight/2)+'px)';
+      }
+    }
+    requestAnimationFrame(frameLoop);
+  }
+  requestAnimationFrame(frameLoop);
+})();
+</script>
