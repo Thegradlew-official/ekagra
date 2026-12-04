@@ -1,13 +1,13 @@
-# openhalo (Python core)
+# ekagra (Python core)
 
 Signal processing and neurofeedback scoring for single-channel EEG.
 
 ```bash
 cd core
 pip install -e ".[dev]"        # add ,serial for real hardware
-openhalo demo --state focused
-openhalo demo --state relaxed
-openhalo live --port /dev/ttyUSB0   # flash firmware/halo_usb first; COM3 on Windows
+ekagra demo --state focused
+ekagra demo --state relaxed
+ekagra live --port /dev/ttyUSB0   # flash firmware/ekagra_usb first; COM3 on Windows
 pytest
 ```
 
@@ -18,11 +18,11 @@ pytest
 | `filters.py` | DC removal, 50/60 Hz notch, 1–40 Hz band-pass |
 | `bands.py` | Welch PSD and delta/theta/alpha/beta/gamma band power |
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
-| `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/halo_usb` |
-| `cli.py` | `openhalo demo` / `openhalo live` |
+| `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb` |
+| `cli.py` | `ekagra demo` / `ekagra live` |
 
 ```python
-from openhalo import SimulatedEEG, focus_score
+from ekagra import SimulatedEEG, focus_score
 
 eeg = SimulatedEEG(fs=250, state="focused")
 score = focus_score(eeg.read(2.0), fs=250)

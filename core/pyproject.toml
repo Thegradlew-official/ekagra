@@ -3,7 +3,7 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "openhalo"
+name = "ekagra"
 version = "0.1.0"
 description = "Open-source EEG signal processing and focus/relax scoring for low-cost neurofeedback hardware."
 readme = "README.md"
@@ -26,14 +26,14 @@ serial = ["pyserial>=3.5"]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
-openhalo = "openhalo.cli:main"
+ekagra = "ekagra.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Thegradlew-official/openhalo"
-Issues = "https://github.com/Thegradlew-official/openhalo/issues"
+Homepage = "https://github.com/Thegradlew-official/ekagra"
+Issues = "https://github.com/Thegradlew-official/ekagra/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/openhalo"]
+packages = ["src/ekagra"]
 
 [tool.ruff]
 line-length = 110

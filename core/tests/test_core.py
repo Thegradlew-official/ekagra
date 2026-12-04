@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from openhalo import SimulatedEEG, band_powers, focus_score, relative_band_powers
-from openhalo.cli import main
-from openhalo.filters import bandpass, clean
+from ekagra import SimulatedEEG, band_powers, focus_score, relative_band_powers
+from ekagra.cli import main
+from ekagra.filters import bandpass, clean
 
 FS = 250.0
 

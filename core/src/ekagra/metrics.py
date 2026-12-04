@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from openhalo.bands import band_powers
-from openhalo.filters import clean
+from ekagra.bands import band_powers
+from ekagra.filters import clean
 
 _EPS = 1e-12
 
