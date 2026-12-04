@@ -1,39 +1,89 @@
-# Firmware
+# Firmware (ESP32-S3)
 
-## `esp32/neurobooster_stream`
+| Sketch | Use |
+|---|---|
+| [`halo_wifi/`](halo_wifi) | **Main firmware.** Wi-Fi access point + the whole student app + WebSocket stream. Upload this one. |
+| [`halo_usb/`](halo_usb) | Bench testing over a USB cable. Prints one sample per line; pair it with [`app/usb_dashboard.html`](../app/usb_dashboard.html) or `neurobooster live`. |
+| [`halo_test/`](halo_test) | First bench and pad-placement test: link stats, 4 signal lights, blink / jaw / eyes-closed tests. |
+| [`legacy/halo_wifi_previous/`](legacy/halo_wifi_previous) | Older Wi-Fi dashboard, kept for reference. |
 
-Samples one EEG channel at 256 Hz and streams it over USB serial (115200 baud).
+None of them need extra libraries.
 
-### Flash it
+## Wiring
 
-1. Install the [Arduino IDE](https://www.arduino.cc/en/software) and the **esp32** board package (Espressif).
-2. Open `esp32/neurobooster_stream/neurobooster_stream.ino`.
-3. Board: **ESP32 Dev Module**. Pick your port and upload.
-4. Run the Python side: `neurobooster live --port <your-port>`.
+```
+BioAmp EXG Pill            ESP32-S3-DevKitC-1
+  VCC  ------------------  3V3      (not 5V: the output must stay inside the ADC range)
+  GND  ------------------  GND
+  OUT  ------------------  GPIO4    (ADC1, still works while Wi-Fi is on)
 
-Or with `arduino-cli`:
+Pill input                 Pad on the head                         Snap cap
+  IN+  ------------------  forehead, centre, ~2 cm above brows     red
+  IN-  ------------------  right mastoid (bone behind R ear)       yellow
+  REF  ------------------  left mastoid  (bone behind L ear)       white
+```
+
+`halo_test` also uses a START button (GPIO6 to GND, internal pull-up) and an optional battery
+divider on GPIO5 (18650+ → 100k → GPIO5 → 100k → GND).
+
+## Arduino IDE setup
+
+1. Boards Manager: install **esp32 by Espressif Systems** (3.x).
+2. Open the sketch, e.g. `halo_wifi/halo_wifi.ino`.
+3. Tools:
+   - Board: **ESP32S3 Dev Module**
+   - USB CDC On Boot: **Disabled** on the COM/UART port, **Enabled** on the USB/OTG port
+   - Flash size: match your module (N8 = 8 MB, N16 = 16 MB). PSRAM is not needed.
+4. Upload. If it will not start, hold **BOOT**, tap **RST**, release BOOT. Close the Serial Monitor first.
+5. Serial Monitor at 115200 baud, press RST. It prints the Wi-Fi name and address.
+
+Command line:
 
 ```bash
 arduino-cli core install esp32:esp32
-arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32/neurobooster_stream
-arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/esp32/neurobooster_stream
+arduino-cli compile --fqbn esp32:esp32:esp32s3 firmware/halo_wifi
+arduino-cli upload  --fqbn esp32:esp32:esp32s3 -p COM7 firmware/halo_wifi
 ```
 
-### Reference hardware
+## Using `halo_wifi`
 
-| Part | Notes |
+1. Power the headset from the power bank.
+2. On the phone, join **Neurobooster-Halo-XXXX** (password `halo1234`).
+   `XXXX` is the last 4 hex digits of the board's MAC address and is printed on the Serial Monitor.
+   Write it on a sticker on each headset so students pick the right one.
+   Set `UNIQUE_SSID = false` to get the plain name `Neurobooster-Halo`.
+3. Open **http://192.168.4.1**.
+
+The LED blinks blue while waiting and turns green when a phone is connected. One phone per headset:
+a second phone takes over the connection.
+
+### What the firmware does
+
+| Part | Detail |
 |---|---|
-| ESP32 DevKit v1 | any ESP32 with ADC1 pins |
-| BioAmp EXG Pill | single-channel bio-amplifier, 0–3.3 V out |
-| Electrodes | gel or gold-cup, forehead + earlobe reference |
+| `samplerTask` (core 1) | every 4 ms (250 Hz): 4 ADC reads averaged into a 1024-sample ring buffer |
+| HTTP, port 80 | `GET /` returns the app page (`PAGE` string) with `Cache-Control: no-store` |
+| WebSocket, port 81 | tiny built-in server (SHA-1 + Base64 handshake from mbedtls) |
+| `sendSamples()` | every 40 ms: binary packet of uint16 `[seq, 0, 0, rssi, n, n samples...]` |
 
-### Safety
+### Editing the app
 
-Run on battery or a laptop that is **unplugged from mains** while electrodes are worn.
-This is a hobby and research project, not a medical device.
+The page inside `halo_wifi.ino` is generated from [`app/halo_app.html`](../app/halo_app.html).
+Edit the HTML, then run:
 
-### Planned
+```bash
+python tools/embed_app.py
+```
 
-- BLE streaming (see issues labelled `firmware`)
-- Hardware timer sampling instead of `micros()` polling
-- On-device band power with ESP-DSP
+CI fails if the two are out of sync.
+
+## Mains frequency
+
+The app filters 50 Hz and 100 Hz (India). For 60 Hz countries change the notch filters in
+`app/halo_app.html` to 60/120 Hz and re-embed.
+
+## Safety
+
+While pads are on a person, run **only from the power bank**. Never connect a worn headset to a
+mains-powered or charging computer. Take the pads off before plugging in to upload.
+This is a learning game and prototype, not a medical device.
