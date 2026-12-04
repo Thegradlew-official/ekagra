@@ -1,26 +1,46 @@
 # Architecture
 
 ```
- ┌─────────────────┐   USB serial / BLE   ┌──────────────────────┐   WebSocket   ┌──────────────┐
- │  EEG headband   │ ───────────────────▶ │  neurobooster core   │ ────────────▶ │  App (Flutter)│
- │  ESP32 + EXG    │   raw samples 256 Hz │  filter → bands →    │  scores JSON  │  sessions,    │
- │  firmware/      │                      │  focus/relax scores  │               │  games, stats │
- └─────────────────┘                      │  core/               │               │  app/         │
-                                          └──────────────────────┘               └──────────────┘
+ 3 gel pads ─▶ BioAmp EXG Pill ─▶ ESP32-S3 (GPIO4, 250 Hz)
+                                     │
+                                     │  Wi-Fi AP "Neurobooster-Halo-XXXX"
+                                     │  HTTP :80  → student app page
+                                     │  WebSocket :81 → raw samples every 40 ms
+                                     ▼
+                              phone / laptop browser
+                     filters → FFT → bands → focus & calm scores
+                         games, focus test, report card
 ```
 
-## Data flow
+## Stages
 
-1. **Firmware** samples the ADC at a fixed rate and prints one centred integer per line.
-2. **Core** reads windows (default 2 s), then:
-   - removes DC, applies a 50/60 Hz notch and a 1–40 Hz band-pass (`filters.py`)
-   - estimates band power with Welch's method (`bands.py`)
-   - computes the engagement index `beta / (alpha + theta)` and `alpha / beta`,
-     mapped to 0–100 scores (`metrics.py`)
-3. **App** (planned) shows the scores and runs training sessions.
+| Stage | What happens | Where |
+|---|---|---|
+| Sense | forehead (IN+), right mastoid (IN−), left mastoid (REF); the Pill amplifies the EEG | head → Pill |
+| Digitise | 250 samples/s on GPIO4, 12-bit ADC, 4× averaged | `firmware/halo_wifi` |
+| Stream | own Wi-Fi network, app at http://192.168.4.1, samples over WebSocket | `firmware/halo_wifi` |
+| Analyse | filtering, FFT band powers, blink/jaw detection, focus and calm scores | `app/halo_app.html` |
+| Play & report | Blink Glider, Focus Flight, 1- or 2-minute test, report card | `app/halo_app.html` |
+
+## WebSocket packet
+
+Binary, little-endian uint16 values:
+
+```
+[ seq, 0, 0, rssi, n, sample_1 ... sample_n ]
+```
+
+`seq` counts packets (to detect loss), `rssi` is the phone's signal in dBm (as int16),
+samples are raw 12-bit ADC values (0–4095).
+
+## Python core
+
+[`core/`](../core) is an optional companion for offline work: recording, analysis and research
+with NumPy/SciPy. It reads `firmware/halo_usb` over serial today; a WebSocket client for
+`halo_wifi` is planned.
 
 ## Design rules
 
-- The core must run without hardware (`SimulatedEEG`) so anyone can contribute.
-- Keep the core small: NumPy + SciPy only. Extras go behind optional dependencies.
-- Scores are heuristics. Never present them as medical results.
+- Everything must also work without hardware (app demo mode, `SimulatedEEG` in Python).
+- No cloud and no accounts: data stays on the student's device.
+- Scores are relative and for motivation. Never present them as medical results.
