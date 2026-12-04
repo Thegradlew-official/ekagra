@@ -1,6 +1,6 @@
 # Student app
 
-[`halo_app.html`](halo_app.html) is the whole app: one page of HTML, CSS and JavaScript with no
+[`ekagra_app.html`](ekagra_app.html) is the whole app: one page of HTML, CSS and JavaScript with no
 dependencies. The ESP32 serves it from memory, so phones need no install and no internet.
 It works in Chrome on Android, Safari on iPhone and on laptops.
 
@@ -38,9 +38,9 @@ The score is relative to each student and is meant for learning and motivation o
 
 ## Developing
 
-- Open `halo_app.html` directly in a browser and use **Demo mode** to work without a headset.
+- Open `ekagra_app.html` directly in a browser and use **Demo mode** to work without a headset.
 - After editing, run `python tools/embed_app.py` to copy it into the firmware.
-- [`usb_dashboard.html`](usb_dashboard.html) is a separate bench tool: it reads `firmware/halo_usb`
+- [`usb_dashboard.html`](usb_dashboard.html) is a separate bench tool: it reads `firmware/ekagra_usb`
   over Web Serial in Chrome or Edge.
 
 Student names and reports are stored only in the phone's local storage. Nothing leaves the device.

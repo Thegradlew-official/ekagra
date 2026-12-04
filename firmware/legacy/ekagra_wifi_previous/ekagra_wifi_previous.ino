@@ -1,8 +1,8 @@
 /*
-  OpenHalo - Wi-Fi dashboard + Neuro Glider game (single file)
+  Ekagra - Wi-Fi dashboard + Neuro Glider game (single file)
   Board: ESP32S3 Dev Module (esp32 core 3.x). No extra libraries.
   Wiring: Pill VCC -> 3V3, GND -> GND, OUT -> GPIO4
-  Use: join Wi-Fi "OpenHalo" (password halo1234), open http://192.168.4.1
+  Use: join Wi-Fi "Ekagra" (password ekagra123), open http://192.168.4.1
 */
 #include <WiFi.h>
 #include <WebServer.h>
@@ -10,14 +10,14 @@
 #include "mbedtls/sha1.h"
 #include "mbedtls/base64.h"
 
-const char* AP_SSID = "OpenHalo";
-const char* AP_PASS = "halo1234";          // at least 8 characters
+const char* AP_SSID = "Ekagra";
+const char* AP_PASS = "ekagra123";          // at least 8 characters
 const int EEG_PIN = 4;                     // BioAmp EXG Pill OUT
 const int FS = 250;                        // samples per second
 
 const char PAGE[] = R"HTML(<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenHalo - Wi-Fi dashboard</title>
+<title>Ekagra - Wi-Fi dashboard</title>
 <style>
 :root{--bg:#0b1020;--card:#141b30;--line:#26304d;--txt:#e6ecff;--dim:#8a97bd;--ok:#3ddc97;--warn:#ffc857;--bad:#ff5d73;--acc:#5ee7ff;--pink:#c77dff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,sans-serif}
@@ -38,7 +38,7 @@ button:hover{border-color:var(--acc)}button.main{background:#1d5c6b;border-color
 .big{font-size:30px;font-weight:700}.meter{height:14px;background:#0a0f1d;border-radius:7px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ee7ff,#c77dff);transition:width .3s}
 small{color:var(--dim)}#msg{font-weight:600}
 </style></head><body>
-<header><h1>OPENHALO &middot; Wi-Fi dashboard</h1>
+<header><h1>EKAGRA &middot; Wi-Fi dashboard</h1>
 <span class="chip">Wi-Fi signal <b id="rssi">-</b></span><span class="chip">Lost packets <b id="lost">0</b></span>
 <span class="chip">Status <b id="st">connecting...</b></span>
 <span class="chip">Samples/s <b id="sps">-</b></span>
@@ -88,9 +88,9 @@ function addSample(v){raw[rI]=v;rI=(rI+1)%FS;const mv=v*3300/4095;
  if(!primed){for(let i=0;i<3000;i++)hp.p(mv);primed=true}
  const h=hp.p(mv);hpBuf[hpI]=h;hpI=(hpI+1)%1024;const f=lp.p(n100.p(n50.p(h)));disp[dI]=f;dI=(dI+1)%1000;total++;trig(f)}
 // ---------------- blink / clench detector
-const T={base:.02,env:0,last:0,k:+(localStorage.haloK||4),hits:0,flash:0};
+const T={base:.02,env:0,last:0,k:+(localStorage.ekagraK||4),hits:0,flash:0};
 $('sens').value=T.k;
-$('sens').oninput=e=>{T.k=+e.target.value;localStorage.haloK=T.k};
+$('sens').oninput=e=>{T.k=+e.target.value;localStorage.ekagraK=T.k};
 // Calibrate: 6 s, blink hard 3 times; threshold is set to ~45% of your blink size (remembered in this browser)
 const C={on:false,t0:0,max:0,base:0};
 $('calib').onclick=()=>{if(total<FS*3){alert('Connect the headset and wait a few seconds first.');return}
@@ -99,7 +99,7 @@ function trig(f){T.env=Math.max(Math.abs(f),T.env*.97);
  if(total<FS*3){T.base+=.01*(T.env-T.base);return}
  const now=performance.now();
  if(C.on){C.max=Math.max(C.max,T.env);
-  if(now-C.t0>6000){C.on=false;T.k=Math.max(2.5,Math.min(12,Math.round(.45*C.max/C.base*2)/2));$('sens').value=T.k;localStorage.haloK=T.k;beep(990);setTimeout(()=>beep(990),250)}
+  if(now-C.t0>6000){C.on=false;T.k=Math.max(2.5,Math.min(12,Math.round(.45*C.max/C.base*2)/2));$('sens').value=T.k;localStorage.ekagraK=T.k;beep(990);setTimeout(()=>beep(990),250)}
   return}
  if(T.env>T.k*T.base){T.base+=.0005*(T.env-T.base);if(now-T.last>400){T.last=now;T.hits++;$('blinks').textContent=T.hits;flap()}}
  else T.base+=.002*(T.env-T.base)}

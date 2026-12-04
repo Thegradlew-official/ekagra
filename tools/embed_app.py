@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Copy app/halo_app.html into the PAGE string of firmware/halo_wifi/halo_wifi.ino.
+"""Copy app/ekagra_app.html into the PAGE string of firmware/ekagra_wifi/ekagra_wifi.ino.
 
-Edit the app in app/halo_app.html, then run:
+Edit the app in app/ekagra_app.html, then run:
 
     python tools/embed_app.py          # update the .ino
     python tools/embed_app.py --check  # exit 1 if they are out of sync (used in CI)
@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "app" / "halo_app.html"
-INO = ROOT / "firmware" / "halo_wifi" / "halo_wifi.ino"
+APP = ROOT / "app" / "ekagra_app.html"
+INO = ROOT / "firmware" / "ekagra_wifi" / "ekagra_wifi.ino"
 PATTERN = re.compile(r'(const char PAGE\[\] = R"HTML\()(.*?)(\)HTML";)', re.S)
 
 
@@ -31,7 +31,7 @@ def main() -> int:
         print("firmware page is up to date")
         return 0
     if "--check" in sys.argv:
-        print("firmware page differs from app/halo_app.html: run python tools/embed_app.py")
+        print("firmware page differs from app/ekagra_app.html: run python tools/embed_app.py")
         return 1
     INO.write_text(ino[: m.start(2)] + html + ino[m.end(2) :], encoding="utf-8")
     print(f"updated {INO.relative_to(ROOT)}")

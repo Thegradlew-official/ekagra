@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e1a">
-<title>OpenHalo</title>
+<title>Ekagra</title>
 <style>
 /* Mobile-first: one column of cards. Top = simple (focus dial, start test, game). Scroll = detailed data. Single dark look by choice. */
 :root{
@@ -85,7 +85,7 @@ footer{text-align:center;font-size:12px;color:var(--dim);padding:8px 0 4px}
 </style></head><body>
 
 <header><div class="wrap">
-  <div class="brand">OPEN<b>HALO</b></div>
+  <div class="brand">EKA<b>GRA</b></div>
   <div class="row"><span class="pill" id="linkPill"><i></i><span id="linkTxt">Connecting…</span></span></div>
 </div></header>
 
@@ -93,7 +93,7 @@ footer{text-align:center;font-size:12px;color:var(--dim);padding:8px 0 4px}
 
   <section class="card banner" id="demoBanner" hidden>
     <h2>No headset signal yet</h2>
-    <p class="dim" style="margin:0 0 10px">Check that this phone is on the headset's <b>OpenHalo-XXXX</b> Wi-Fi and the headset is switched on. You can also try the app with a simulated brain signal.</p>
+    <p class="dim" style="margin:0 0 10px">Check that this phone is on the headset's <b>Ekagra-XXXX</b> Wi-Fi and the headset is switched on. You can also try the app with a simulated brain signal.</p>
     <button id="demoBtn">Try demo mode</button>
   </section>
 
@@ -214,7 +214,7 @@ footer{text-align:center;font-size:12px;color:var(--dim);padding:8px 0 4px}
     </div>
   </section>
 
-  <footer>OpenHalo · a learning game, not a medical test.</footer>
+  <footer>Ekagra · a learning game, not a medical test.</footer>
 </main>
 
 <div class="overlay" id="reportOv" hidden>
@@ -500,7 +500,7 @@ function makeCard(R){
  const c=document.createElement('canvas');c.width=1080;c.height=1580;const x=c.getContext('2d'),[lv,colr]=levelOf(R.focus);
  const bg=x.createLinearGradient(0,0,1080,1580);bg.addColorStop(0,'#101a3a');bg.addColorStop(1,'#070b16');x.fillStyle=bg;x.fillRect(0,0,1080,1580);
  x.fillStyle='rgba(57,208,255,.08)';x.beginPath();x.arc(900,120,260,0,7);x.fill();x.fillStyle='rgba(167,139,250,.08)';x.beginPath();x.arc(120,1350,300,0,7);x.fill();
- x.fillStyle='#eef2ff';x.font='800 44px system-ui';x.fillText('OPEN',70,110);x.fillStyle='#39d0ff';x.fillText('HALO',70+x.measureText('OPEN').width,110);
+ x.fillStyle='#eef2ff';x.font='800 44px system-ui';x.fillText('EKA',70,110);x.fillStyle='#39d0ff';x.fillText('GRA',70+x.measureText('EKA').width,110);
  x.fillStyle='#8f9bbd';x.font='600 26px system-ui';x.fillText('FOCUS REPORT',70,152);
  const d=new Date(R.date);x.textAlign='right';x.fillText(d.toLocaleDateString()+'  '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1010,110);x.fillText((R.len/60)+'-min test · '+(R.mode==='glider'?'Blink Glider':'Focus Flight'),1010,152);x.textAlign='left';
  x.fillStyle='#eef2ff';x.font='800 64px system-ui';x.fillText(R.name.slice(0,22),70,260);
@@ -518,7 +518,7 @@ function makeCard(R){
  const yy=v=>ty+th-10-(th-20)*v/100;x.setLineDash([10,8]);x.strokeStyle='rgba(57,208,255,.5)';x.lineWidth=2;x.beginPath();x.moveTo(tx,yy(60));x.lineTo(tx+tw,yy(60));x.stroke();x.setLineDash([]);
  if(R.line.length>1){x.beginPath();R.line.forEach((v,i)=>{const px=tx+10+i*(tw-20)/(R.line.length-1);i?x.lineTo(px,yy(v)):x.moveTo(px,yy(v))});x.strokeStyle='#a78bfa';x.lineWidth=5;x.stroke()}
  x.fillStyle='#c7d0ea';x.font='500 24px system-ui';tipsFor(R).slice(1).forEach((t,i)=>wrap(x,'• '+t,70,1466+i*36,940,32));
- x.fillStyle='#5f6b8f';x.font='500 20px system-ui';x.fillText('OpenHalo · a learning game, not a medical test.',70,1550);
+ x.fillStyle='#5f6b8f';x.font='500 20px system-ui';x.fillText('Ekagra · a learning game, not a medical test.',70,1550);
  return c}
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function wrap(x,t,X,Y,maxW,lh){const w=t.split(' ');let line='',y=Y;for(const s of w){const tt=line?line+' '+s:s;if(x.measureText(tt).width>maxW&&line){x.fillText(line,X,y);line=s;y+=lh}else line=tt}x.fillText(line,X,y)}
@@ -528,7 +528,7 @@ $('closeBtn').addEventListener('click',()=>$('reportOv').hidden=true);
 $('retryBtn').addEventListener('click',()=>{$('reportOv').hidden=true;$('startTest').click()});
 $('printBtn').addEventListener('click',()=>{$('printArea').hidden=false;setTimeout(()=>{window.print();$('printArea').hidden=true},100)});
 $('dlBtn').addEventListener('click',()=>{const a=document.createElement('a');a.href=$('reportImg').src;
- a.download='OpenHalo-'+(curReport.name||'report').replace(/[^a-z0-9]+/gi,'-')+'-'+curReport.date.slice(0,10)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Saved to your downloads')});
+ a.download='Ekagra-'+(curReport.name||'report').replace(/[^a-z0-9]+/gi,'-')+'-'+curReport.date.slice(0,10)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Saved to your downloads')});
 function renderHist(){const h=store.get('nb_reports',[]);const el=$('hist');if(!h.length){el.innerHTML='<small>No reports yet. Take a test to make your first one.</small>';return}
  el.innerHTML='';h.forEach((R,i)=>{const b=document.createElement('button');const [lv,colr]=levelOf(R.focus);
   b.innerHTML=`<div class="sc" style="color:${colr}">${R.focus}</div><div><b>${esc(R.name)}</b><br><small>${new Date(R.date).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${lv}</small></div><small>View</small>`;
