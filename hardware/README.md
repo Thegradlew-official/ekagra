@@ -1,12 +1,12 @@
 # Hardware
 
-![Halo v3 front](../docs/images/v3-02-front.png)
+![Ekagra v3 front](../docs/images/v3-02-front.png)
 
 | Folder | Contents |
 |---|---|
 | [`stl/`](stl) | 11 printable parts, print orientation, no supports. Print notes in [`stl/README.md`](stl/README.md) |
 | [`cad/`](cad) | `build_v3.py` (parametric model, writes every STL), `render_turntable.py` (360° video), editable `.blend` |
-| [`viewer/`](viewer) | Interactive 3D page of the headset (`index.html` + `halo_v3.json`) |
+| [`viewer/`](viewer) | Interactive 3D page of the headset (`index.html` + `ekagra_v3.json`) |
 
 ## Bill of materials
 
@@ -38,7 +38,7 @@ into `hardware/renders/` (git-ignored) and saves the `.blend`.
 
 ## 3D viewer
 
-The viewer loads `halo_v3.json`, so it needs a local web server:
+The viewer loads `ekagra_v3.json`, so it needs a local web server:
 
 ```bash
 cd hardware/viewer && python -m http.server 8000

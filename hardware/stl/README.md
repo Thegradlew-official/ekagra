@@ -1,4 +1,4 @@
-# OpenHalo v3: printable parts
+# Ekagra v3: printable parts
 
 There are 11 files to print, and none of them need supports.
 

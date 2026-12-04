@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenHalo v3</title>
+<title>Ekagra v3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -118,8 +118,8 @@ footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
 <header class="top">
   <div class="wrap">
     <div>
-      <div class="eyebrow">OpenHalo · wireless EEG headset · concept v3</div>
-      <h1>Open<span>Halo</span></h1>
+      <div class="eyebrow">Ekagra · wireless EEG headset · concept v3</div>
+      <h1>Eka<span>gra</span></h1>
     </div>
     <p class="lede">The printed v3 parts, loaded straight from the Blender files you print. The front is one printed visor with a recessed hex badge and a press-in lead slot. At the back, a power bank sleeve holds the Portronics 10,000 mAh pack, and a capsule-shaped ESP32-S3 + BioAmp box sticks to its centre. Only three electrode leads and one USB cable leave the box; you just plug the USB-A end into the power bank.</p>
   </div>
@@ -221,7 +221,7 @@ footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
   </div>
 </section>
 
-<footer><div class="wrap">OpenHalo concept v3. The 3D model is the exact Blender geometry of the STL files; the head, gel pads, leads, power bank and boards are stand-ins for scale. Not test-printed yet.</div></footer>
+<footer><div class="wrap">Ekagra concept v3. The 3D model is the exact Blender geometry of the STL files; the head, gel pads, leads, power bank and boards are stand-ins for scale. Not test-printed yet.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -399,7 +399,7 @@ footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
     esp_box:['espBox','shell'], esp_lid:['espLid','trim'],
     espv:['boards','pcb'], modv:['boards','metal'], pillv:['boards','pill'], cable:['cable','cable'],
   };
-  new THREE.GLTFLoader().load('halo_v3.json', gltf=>{
+  new THREE.GLTFLoader().load('ekagra_v3.json', gltf=>{
     const found = [];
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(o=>{
@@ -415,7 +415,7 @@ footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
     });
     if(!found.length){ loading.textContent = 'The headset model did not load.'; return; }
     loading.hidden = true;
-  }, undefined, ()=>{ loading.textContent = 'The headset model (halo_v3.json) did not load. Reload the page.'; });
+  }, undefined, ()=>{ loading.textContent = 'The headset model (ekagra_v3.json) did not load. Reload the page.'; });
 
   // light line in the visor's outer channel, and the light slit on the ESP lid
   (function(){
@@ -532,7 +532,7 @@ footer{padding-block:28px 48px;color:var(--muted);font-size:13px}
     const showIn = state.xray>0.05 || state.explode>0.05;
     for(const m of internals) if(m.name!=='bankv') m.visible = showIn;
   }
-  window.haloPhoto=function(o){
+  window.ekagraPhoto=function(o){
     o=o||{}; const w=o.w||2400, h=o.h||1600;
     applyCW(o.cw||'arctic');
     state.explode=state.explodeT=o.explode||0; state.xray=state.xrayT=o.xray||0; setXray(state.xray); applyState();
