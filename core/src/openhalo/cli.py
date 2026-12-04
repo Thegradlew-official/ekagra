@@ -1,4 +1,4 @@
-"""Command line interface: `neurobooster demo` or `neurobooster live --port COM3`."""
+"""Command line interface: `openhalo demo` or `openhalo live --port COM3`."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import argparse
 import sys
 import time
 
-from neurobooster.metrics import focus_score
-from neurobooster.sources import SerialSource, SimulatedEEG
+from openhalo.metrics import focus_score
+from openhalo.sources import SerialSource, SimulatedEEG
 
 
 def _bar(value: float, width: int = 30) -> str:
@@ -26,7 +26,7 @@ def _run(source, fs: float, window: float, count: int | None, mains: float) -> N
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="neurobooster", description="NeuroBooster neurofeedback CLI")
+    p = argparse.ArgumentParser(prog="openhalo", description="OpenHalo neurofeedback CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("demo", help="run on simulated EEG")

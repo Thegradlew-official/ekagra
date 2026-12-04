@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from neurobooster import SimulatedEEG, band_powers, focus_score, relative_band_powers
-from neurobooster.cli import main
-from neurobooster.filters import bandpass, clean
+from openhalo import SimulatedEEG, band_powers, focus_score, relative_band_powers
+from openhalo.cli import main
+from openhalo.filters import bandpass, clean
 
 FS = 250.0
 

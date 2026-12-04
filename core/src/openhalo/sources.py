@@ -50,14 +50,14 @@ class SerialSource:
 
     The DC offset of the raw values is removed later by `filters.clean`.
 
-    Requires `pip install neurobooster[serial]`.
+    Requires `pip install openhalo[serial]`.
     """
 
     def __init__(self, port: str, baud: int = 115200, fs: float = 250.0, adc_to_uv: float = 1.0):
         try:
             import serial  # type: ignore
         except ImportError as e:  # pragma: no cover
-            raise ImportError("SerialSource needs pyserial: pip install 'neurobooster[serial]'") from e
+            raise ImportError("SerialSource needs pyserial: pip install 'openhalo[serial]'") from e
         self.fs = fs
         self.adc_to_uv = adc_to_uv
         self._ser = serial.Serial(port, baud, timeout=1)

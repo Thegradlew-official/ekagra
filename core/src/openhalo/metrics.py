@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from neurobooster.bands import band_powers
-from neurobooster.filters import clean
+from openhalo.bands import band_powers
+from openhalo.filters import clean
 
 _EPS = 1e-12
 
