@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🧠 OpenHalo
+# 🧠 Ekagra
 
 **An open-source, 3D-printed EEG headset and focus-training game for school students.**
 
 ESP32-S3 + BioAmp EXG Pill · streams over its own Wi-Fi · the app runs in any phone browser · no install, no internet, no cloud
 
-**[🌐 Website](https://thegradlew-official.github.io/openhalo/) · [▶ Try the app (demo)](https://thegradlew-official.github.io/openhalo/app/) · [🧊 3D model](https://thegradlew-official.github.io/openhalo/viewer/)**
+**[🌐 Website](https://thegradlew-official.github.io/ekagra/) · [▶ Try the app (demo)](https://thegradlew-official.github.io/ekagra/app/) · [🧊 3D model](https://thegradlew-official.github.io/ekagra/viewer/)**
 
-[![CI](https://github.com/Thegradlew-official/openhalo/actions/workflows/ci.yml/badge.svg)](https://github.com/Thegradlew-official/openhalo/actions/workflows/ci.yml)
+[![CI](https://github.com/Thegradlew-official/ekagra/actions/workflows/ci.yml/badge.svg)](https://github.com/Thegradlew-official/ekagra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Good first issues](https://img.shields.io/github/issues/Thegradlew-official/openhalo/good%20first%20issue?label=good%20first%20issues)](https://github.com/Thegradlew-official/openhalo/labels/good%20first%20issue)
+[![Good first issues](https://img.shields.io/github/issues/Thegradlew-official/ekagra/good%20first%20issue?label=good%20first%20issues)](https://github.com/Thegradlew-official/ekagra/labels/good%20first%20issue)
 
 <img src="docs/images/v3-02-front.png" width="48%"> <img src="docs/images/app-report-test.png" width="30%">
 
@@ -21,7 +21,7 @@ ESP32-S3 + BioAmp EXG Pill · streams over its own Wi-Fi · the app runs in any 
 
 ## What is it?
 
-**OpenHalo** helps students understand and train their attention with short brain games.
+**Ekagra** helps students understand and train their attention with short brain games.
 
 1. Three stick-on gel pads read one channel of EEG (forehead + behind each ear).
 2. A BioAmp EXG Pill amplifies it and an ESP32-S3 samples it 250 times a second.
@@ -43,22 +43,22 @@ ESP32-S3 + BioAmp EXG Pill · streams over its own Wi-Fi · the app runs in any 
 
 ## Quick start
 
-**Try the app without hardware:** open [`app/halo_app.html`](app/halo_app.html) in a browser and tap **Demo mode**.
+**Try the app without hardware:** open [`app/ekagra_app.html`](app/ekagra_app.html) in a browser and tap **Demo mode**.
 
 **Build a headset:**
 
 1. Print the parts in [`hardware/stl/`](hardware/stl) (PETG, no supports, ~150 g).
 2. Wire the Pill to the ESP32-S3: VCC → 3V3, GND → GND, OUT → GPIO4.
-3. Upload [`firmware/halo_wifi/halo_wifi.ino`](firmware/halo_wifi) from Arduino IDE (board: **ESP32S3 Dev Module**).
-4. Power it from the power bank, join Wi-Fi **OpenHalo-XXXX** (password `halo1234`) and open **http://192.168.4.1**.
+3. Upload [`firmware/ekagra_wifi/ekagra_wifi.ino`](firmware/ekagra_wifi) from Arduino IDE (board: **ESP32S3 Dev Module**).
+4. Power it from the power bank, join Wi-Fi **Ekagra-XXXX** (password `ekagra123`) and open **http://192.168.4.1**.
 
-Full instructions: [the handbook](docs/handbook/OpenHalo_Handbook.pdf).
+Full instructions: [the handbook](docs/handbook/Ekagra_Handbook.pdf).
 
 **Python toolkit:**
 
 ```bash
 cd core && pip install -e ".[dev]"
-openhalo demo --state focused
+ekagra demo --state focused
 ```
 
 ## How the focus score works
@@ -73,8 +73,8 @@ Details in [app/README.md](app/README.md).
 Firmware, web, Python, 3D design, testing with real students, translations: all welcome.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-2. Pick a [`good first issue`](https://github.com/Thegradlew-official/openhalo/labels/good%20first%20issue)
-3. Say hi in [Discussions](https://github.com/Thegradlew-official/openhalo/discussions)
+2. Pick a [`good first issue`](https://github.com/Thegradlew-official/ekagra/labels/good%20first%20issue)
+3. Say hi in [Discussions](https://github.com/Thegradlew-official/ekagra/discussions)
 
 See the [ROADMAP](ROADMAP.md).
 

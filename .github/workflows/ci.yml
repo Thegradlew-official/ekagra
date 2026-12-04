@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sketch: [halo_wifi, halo_usb, halo_test]
+        sketch: [ekagra_wifi, ekagra_usb, ekagra_test]
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/compile-sketches@v1
@@ -60,4 +60,4 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
-      - run: openhalo demo --count 2
+      - run: ekagra demo --count 2

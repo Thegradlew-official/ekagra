@@ -4,7 +4,7 @@
 
 Please **do not** open a public issue for security problems.
 
-Use [GitHub private vulnerability reporting](https://github.com/Thegradlew-official/openhalo/security/advisories/new)
+Use [GitHub private vulnerability reporting](https://github.com/Thegradlew-official/ekagra/security/advisories/new)
 or email **abhishek@thegradlew.com**. We aim to reply within 72 hours.
 
 ## Scope

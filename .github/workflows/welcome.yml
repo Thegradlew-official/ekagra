@@ -27,8 +27,8 @@ jobs:
           count=$(gh api "search/issues?q=repo:${REPO}+author:${AUTHOR}" -q .total_count)
           if [ "$count" -gt 1 ]; then echo "returning contributor"; exit 0; fi
           if [ "$KIND" = issue ]; then
-            msg="👋 Thanks for opening your first issue in OpenHalo, @${AUTHOR}! A maintainer will take a look soon. Meanwhile, have a look at our [Contributing guide](https://github.com/${REPO}/blob/main/CONTRIBUTING.md)."
+            msg="👋 Thanks for opening your first issue in Ekagra, @${AUTHOR}! A maintainer will take a look soon. Meanwhile, have a look at our [Contributing guide](https://github.com/${REPO}/blob/main/CONTRIBUTING.md)."
           else
-            msg="🎉 Thanks for your first pull request to OpenHalo, @${AUTHOR}! We'll review it soon. Please make sure \`pytest\` and \`ruff check .\` pass in \`core/\`."
+            msg="🎉 Thanks for your first pull request to Ekagra, @${AUTHOR}! We'll review it soon. Please make sure \`pytest\` and \`ruff check .\` pass in \`core/\`."
           fi
           gh api "repos/${REPO}/issues/${NUMBER}/comments" -f body="$msg"

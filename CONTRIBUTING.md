@@ -1,4 +1,4 @@
-# Contributing to OpenHalo
+# Contributing to Ekagra
 
 Thanks for wanting to help! Every contribution counts: code, docs, testing on real hardware,
 design, or simply reporting a bug.
@@ -6,9 +6,9 @@ design, or simply reporting a bug.
 ## Ways to contribute
 
 - 🐛 **Report bugs** with the bug template
-- 💡 **Suggest features** in [Discussions → Ideas](https://github.com/Thegradlew-official/openhalo/discussions)
-- 🧑‍💻 **Pick an issue**: start with [`good first issue`](https://github.com/Thegradlew-official/openhalo/labels/good%20first%20issue)
-  or [`help wanted`](https://github.com/Thegradlew-official/openhalo/labels/help%20wanted)
+- 💡 **Suggest features** in [Discussions → Ideas](https://github.com/Thegradlew-official/ekagra/discussions)
+- 🧑‍💻 **Pick an issue**: start with [`good first issue`](https://github.com/Thegradlew-official/ekagra/labels/good%20first%20issue)
+  or [`help wanted`](https://github.com/Thegradlew-official/ekagra/labels/help%20wanted)
 - 🔌 **Test hardware**: tell us which boards and amplifiers you tried
 - 📖 **Improve docs**: typos, tutorials, translations (Hindi welcome!)
 
@@ -18,7 +18,7 @@ Comment on an issue to claim it, so nobody duplicates work. If you go quiet for 
 
 ### App and firmware
 
-- Edit the student app in `app/halo_app.html`. Open it in a browser and use **Demo mode** to test.
+- Edit the student app in `app/ekagra_app.html`. Open it in a browser and use **Demo mode** to test.
 - Copy it into the firmware with `python tools/embed_app.py` (CI checks this).
 - Firmware: Arduino IDE 2 + esp32 core 3.x, board **ESP32S3 Dev Module**. See [firmware/README.md](firmware/README.md).
 - Hardware: edit `hardware/cad/build_v3.py` and rebuild with Blender 4.x.
@@ -26,8 +26,8 @@ Comment on an issue to claim it, so nobody duplicates work. If you go quiet for 
 ### Python toolkit
 
 ```bash
-git clone https://github.com/<your-username>/openhalo
-cd openhalo/core
+git clone https://github.com/<your-username>/ekagra
+cd ekagra/core
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
