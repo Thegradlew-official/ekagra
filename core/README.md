@@ -7,6 +7,7 @@ cd core
 pip install -e ".[dev]"        # add ,serial for real hardware
 ekagra demo --state focused
 ekagra demo --state relaxed
+ekagra demo --count 30 --csv session.csv   # save scores + band powers per window
 ekagra live --port /dev/ttyUSB0   # flash firmware/ekagra_usb first; COM3 on Windows
 pytest
 ```
@@ -19,7 +20,7 @@ pytest
 | `bands.py` | Welch PSD and delta/theta/alpha/beta/gamma band power |
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
 | `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb` |
-| `cli.py` | `ekagra demo` / `ekagra live` |
+| `cli.py` | `ekagra demo` / `ekagra live`, optional `--csv FILE` logging |
 
 ```python
 from ekagra import SimulatedEEG, focus_score

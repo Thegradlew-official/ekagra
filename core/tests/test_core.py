@@ -60,3 +60,22 @@ def test_cli_demo_runs(capsys):
     assert main(["demo", "--count", "2"]) == 0
     out = capsys.readouterr().out
     assert out.count("focus") == 2
+
+
+def test_cli_demo_writes_csv(tmp_path):
+    import csv
+
+    from ekagra.cli import CSV_FIELDS
+
+    out = tmp_path / "session.csv"
+    assert main(["demo", "--count", "3", "--window", "2", "--csv", str(out)]) == 0
+    with out.open(newline="") as f:
+        reader = csv.DictReader(f)
+        assert reader.fieldnames == CSV_FIELDS
+        rows = list(reader)
+    assert [int(r["window"]) for r in rows] == [0, 1, 2]
+    assert [float(r["t_start_s"]) for r in rows] == [0.0, 2.0, 4.0]
+    for r in rows:
+        assert 0 <= float(r["focus"]) <= 100
+        assert 0 <= float(r["relax"]) <= 100
+        assert float(r["beta"]) > 0

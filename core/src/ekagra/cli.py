@@ -1,13 +1,22 @@
-"""Command line interface: `ekagra demo` or `ekagra live --port COM3`."""
+"""Command line interface: `ekagra demo` or `ekagra live --port COM3`.
+
+Both commands accept `--csv FILE` to save one row per window (scores and band
+powers) for later analysis in a spreadsheet or pandas.
+"""
 
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 import time
+from typing import TextIO
 
-from ekagra.metrics import focus_score
+from ekagra.bands import BANDS
+from ekagra.metrics import FocusScore, focus_score
 from ekagra.sources import SerialSource, SimulatedEEG
+
+CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
 
 
 def _bar(value: float, width: int = 30) -> str:
@@ -15,13 +24,39 @@ def _bar(value: float, width: int = 30) -> str:
     return "#" * filled + "-" * (width - filled)
 
 
-def _run(source, fs: float, window: float, count: int | None, mains: float) -> None:
+def _csv_row(i: int, window: float, s: FocusScore) -> dict[str, object]:
+    row: dict[str, object] = {
+        "window": i,
+        "t_start_s": round(i * window, 3),
+        "focus": s.focus,
+        "relax": s.relax,
+        "engagement_index": f"{s.engagement_index:.6g}",
+    }
+    row.update({band: f"{s.bands.get(band, 0.0):.6g}" for band in BANDS})
+    return row
+
+
+def _run(
+    source,
+    fs: float,
+    window: float,
+    count: int | None,
+    mains: float,
+    csv_file: TextIO | None = None,
+) -> None:
+    writer = None
+    if csv_file is not None:
+        writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
+        writer.writeheader()
     i = 0
     while count is None or i < count:
         x = source.read(window)
         s = focus_score(x, fs, mains_hz=mains)
         print(f"focus {s.focus:5.1f} [{_bar(s.focus)}]  relax {s.relax:5.1f} [{_bar(s.relax)}]")
         sys.stdout.flush()
+        if writer is not None:
+            writer.writerow(_csv_row(i, window, s))
+            csv_file.flush()
         i += 1
 
 
@@ -42,18 +77,25 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--fs", type=float, default=250.0)
         sp.add_argument("--window", type=float, default=2.0)
         sp.add_argument("--mains", type=float, default=50.0, help="mains frequency, 50 or 60")
+        sp.add_argument("--csv", metavar="FILE", default=None, help="also save one row per window to FILE")
 
     args = p.parse_args(argv)
-    if args.cmd == "demo":
-        _run(SimulatedEEG(args.fs, args.state, seed=42), args.fs, args.window, args.count, args.mains)
-    else:
-        src = SerialSource(args.port, args.baud, args.fs)
-        try:
-            _run(src, args.fs, args.window, args.count, args.mains)
-        except KeyboardInterrupt:
-            time.sleep(0)
-        finally:
-            src.close()
+    csv_file = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
+    try:
+        if args.cmd == "demo":
+            src = SimulatedEEG(args.fs, args.state, seed=42)
+            _run(src, args.fs, args.window, args.count, args.mains, csv_file)
+        else:
+            src = SerialSource(args.port, args.baud, args.fs)
+            try:
+                _run(src, args.fs, args.window, args.count, args.mains, csv_file)
+            except KeyboardInterrupt:
+                time.sleep(0)
+            finally:
+                src.close()
+    finally:
+        if csv_file is not None:
+            csv_file.close()
     return 0
 
 
