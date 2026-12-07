@@ -72,6 +72,13 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--port", required=True)
     live.add_argument("--baud", type=int, default=115200)
     live.add_argument("--count", type=int, default=None)
+    live.add_argument(
+        "--max-silence",
+        type=float,
+        default=5.0,
+        metavar="SECONDS",
+        help="give up if no samples arrive for this long (0 = wait forever)",
+    )
 
     for sp in (d, live):
         sp.add_argument("--fs", type=float, default=250.0)
@@ -86,11 +93,14 @@ def main(argv: list[str] | None = None) -> int:
             src = SimulatedEEG(args.fs, args.state, seed=42)
             _run(src, args.fs, args.window, args.count, args.mains, csv_file)
         else:
-            src = SerialSource(args.port, args.baud, args.fs)
+            src = SerialSource(args.port, args.baud, args.fs, max_silence_s=args.max_silence or None)
             try:
                 _run(src, args.fs, args.window, args.count, args.mains, csv_file)
             except KeyboardInterrupt:
                 time.sleep(0)
+            except TimeoutError as e:
+                print(f"ekagra: {e}", file=sys.stderr)
+                return 1
             finally:
                 src.close()
     finally:

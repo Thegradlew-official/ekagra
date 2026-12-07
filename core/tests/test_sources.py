@@ -97,3 +97,59 @@ def test_simulator_is_reproducible_with_seed():
 def test_simulator_stream_yields_windows():
     stream = SimulatedEEG(100.0, seed=0).stream(window_s=0.2)
     assert [len(next(stream)) for _ in range(3)] == [20, 20, 20]
+
+
+class FakeClock:
+    """Each call advances time by `step` seconds, like one 1 s serial timeout per readline."""
+
+    def __init__(self, step: float = 1.0):
+        self.now = 0.0
+        self.step = step
+
+    def __call__(self) -> float:
+        self.now += self.step
+        return self.now
+
+
+def test_serial_source_times_out_when_device_is_silent(fake_serial):
+    src, _ = make_source(fake_serial, [b""] * 50, max_silence_s=3.0)
+    src._clock = FakeClock()
+    with pytest.raises(TimeoutError, match="/dev/ttyUSB0"):
+        src.read(1.0)
+
+
+def test_serial_source_times_out_on_garbage_only(fake_serial):
+    # A wrong baud rate produces a steady stream of unparseable lines.
+    src, _ = make_source(fake_serial, [b"\xff\x00?"] * 50, baud=9600, max_silence_s=3.0)
+    src._clock = FakeClock()
+    with pytest.raises(TimeoutError, match="9600 baud"):
+        src.read(1.0)
+
+
+def test_serial_source_silence_timer_resets_on_each_sample(fake_serial):
+    # Gaps of 2 s between samples never exceed the 3 s limit.
+    lines = [b"", b"1\n", b"", b"2\n", b"", b"3\n"]
+    src, _ = make_source(fake_serial, lines, fs=6.0, max_silence_s=3.0)
+    src._clock = FakeClock()
+    np.testing.assert_allclose(src.read(0.5), [1, 2, 3])
+
+
+def test_serial_source_can_wait_forever(fake_serial):
+    src, _ = make_source(fake_serial, [b""] * 20 + [b"7\n"], fs=2.0, max_silence_s=None)
+    src._clock = FakeClock(step=100.0)
+    np.testing.assert_allclose(src.read(0.5), [7])
+
+
+def test_cli_live_reports_silent_port_and_exits_nonzero(fake_serial, monkeypatch, capsys):
+    from ekagra import sources
+    from ekagra.cli import main
+
+    def silent_readline(self):
+        return b""
+
+    monkeypatch.setattr(FakeSerial, "readline", silent_readline)
+    clock = FakeClock()
+    monkeypatch.setattr(sources.time, "monotonic", clock)
+    assert main(["live", "--port", "/dev/ttyUSB0", "--max-silence", "2"]) == 1
+    assert "no EEG samples" in capsys.readouterr().err
+    assert fake_serial.instances[-1].closed

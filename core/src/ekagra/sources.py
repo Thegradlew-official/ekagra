@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 
 import numpy as np
@@ -50,32 +51,62 @@ class SerialSource:
 
     The DC offset of the raw values is removed later by `filters.clean`.
 
+    If no valid sample arrives for `max_silence_s` seconds (wrong port, wrong
+    baud rate, headset unplugged or firmware not running), `read` raises
+    `TimeoutError` instead of waiting forever. Pass `max_silence_s=None` to
+    wait indefinitely.
+
     Requires `pip install ekagra[serial]`.
     """
 
-    def __init__(self, port: str, baud: int = 115200, fs: float = 250.0, adc_to_uv: float = 1.0):
+    def __init__(
+        self,
+        port: str,
+        baud: int = 115200,
+        fs: float = 250.0,
+        adc_to_uv: float = 1.0,
+        max_silence_s: float | None = 5.0,
+    ):
         try:
             import serial  # type: ignore
         except ImportError as e:  # pragma: no cover
             raise ImportError("SerialSource needs pyserial: pip install 'ekagra[serial]'") from e
         self.fs = fs
         self.adc_to_uv = adc_to_uv
+        self.port = port
+        self.baud = baud
+        self.max_silence_s = max_silence_s
+        self._clock = time.monotonic
         self._ser = serial.Serial(port, baud, timeout=1)
 
     def read(self, seconds: float) -> np.ndarray:
         n = int(seconds * self.fs)
         out = np.empty(n)
         i = 0
+        last_sample = self._clock()
         while i < n:
             line = self._ser.readline().strip()
-            if not line or line.startswith(b"#"):
-                continue
             try:
+                if not line or line.startswith(b"#"):
+                    continue
                 out[i] = float(line) * self.adc_to_uv
                 i += 1
+                last_sample = self._clock()
             except ValueError:
                 continue
+            finally:
+                self._check_silence(last_sample)
         return out
+
+    def _check_silence(self, last_sample: float) -> None:
+        if self.max_silence_s is None:
+            return
+        silent_for = self._clock() - last_sample
+        if silent_for > self.max_silence_s:
+            raise TimeoutError(
+                f"no EEG samples from {self.port} for {silent_for:.1f} s at {self.baud} baud; "
+                "check the port, the baud rate and that firmware/ekagra_usb is flashed and running"
+            )
 
     def close(self) -> None:
         self._ser.close()
