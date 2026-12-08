@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from ekagra import SimulatedEEG, band_powers, focus_score, relative_band_powers
+from ekagra import MIN_WINDOW_S, SimulatedEEG, band_powers, focus_score, relative_band_powers
 from ekagra.cli import main
 from ekagra.filters import bandpass, clean
 
@@ -79,3 +79,31 @@ def test_cli_demo_writes_csv(tmp_path):
         assert 0 <= float(r["focus"]) <= 100
         assert 0 <= float(r["relax"]) <= 100
         assert float(r["beta"]) > 0
+
+
+@pytest.mark.parametrize("seconds", [0.0, 0.05, 0.5, 0.99])
+def test_focus_score_rejects_windows_too_short_to_resolve_bands(seconds):
+    x = SimulatedEEG(FS, seed=1).read(seconds)
+    with pytest.raises(ValueError, match="at least 1 s"):
+        focus_score(x, FS)
+
+
+def test_focus_score_accepts_minimum_window_and_resolves_delta():
+    s = focus_score(SimulatedEEG(FS, seed=1).read(MIN_WINDOW_S), FS)
+    assert s.bands["delta"] > 0
+    assert 0 <= s.focus <= 100
+
+
+def test_focus_score_rejects_non_positive_fs():
+    with pytest.raises(ValueError, match="sampling rate"):
+        focus_score(sine(10.0), 0)
+
+
+@pytest.mark.parametrize("args", [["--window", "0.1"], ["--window", "0"], ["--fs", "0"]])
+def test_cli_rejects_bad_window_or_fs(args, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["demo", "--count", "1", *args])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--window" in err or "--fs" in err
+    assert "Traceback" not in err

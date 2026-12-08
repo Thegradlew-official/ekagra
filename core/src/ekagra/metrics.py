@@ -17,6 +17,11 @@ from ekagra.filters import clean
 
 _EPS = 1e-12
 
+# Shortest window focus_score accepts. Welch's frequency resolution is 1 / window,
+# so anything shorter cannot resolve the 1-4 Hz delta band (and very short windows
+# make the zero-phase filters in `clean` fail outright).
+MIN_WINDOW_S = 1.0
+
 
 @dataclass(frozen=True)
 class FocusScore:
@@ -33,7 +38,19 @@ def _squash(ratio: float, midpoint: float = 1.0) -> float:
 
 
 def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bool = True) -> FocusScore:
-    """Compute focus and relax scores for one window of single-channel EEG."""
+    """Compute focus and relax scores for one window of single-channel EEG.
+
+    Raises:
+        ValueError: if `fs` is not positive or the window is shorter than `MIN_WINDOW_S`.
+    """
+    if fs <= 0:
+        raise ValueError(f"sampling rate must be positive, got {fs} Hz")
+    n = len(x)
+    if n < MIN_WINDOW_S * fs:
+        raise ValueError(
+            f"window has {n} samples ({n / fs:.2f} s at {fs:g} Hz); focus_score needs at least "
+            f"{MIN_WINDOW_S:g} s ({int(MIN_WINDOW_S * fs)} samples) to resolve the EEG bands"
+        )
     if preprocess:
         x = clean(x, fs, mains_hz)
     p = band_powers(x, fs)
