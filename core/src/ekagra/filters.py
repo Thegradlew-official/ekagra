@@ -29,9 +29,22 @@ def notch(x: np.ndarray, fs: float, freq: float = 50.0, quality: float = 30.0) -
 
 
 def clean(x: np.ndarray, fs: float, mains_hz: float = 50.0) -> np.ndarray:
-    """Default cleaning chain: remove DC, notch mains, band-pass 1-40 Hz."""
+    """Default cleaning chain: remove DC, notch mains, band-pass 1-40 Hz.
+
+    Args:
+        x: 1-D signal in microvolts.
+        fs: Sampling rate in Hz.
+        mains_hz: Mains frequency to notch out (50 or 60). Pass 0 to skip the
+            notch, e.g. for a battery-only recording with no hum. The notch is
+            also skipped when `mains_hz` is at or above Nyquist.
+
+    Raises:
+        ValueError: if `mains_hz` is negative.
+    """
+    if mains_hz < 0:
+        raise ValueError(f"mains frequency must be 0 (no notch) or positive, got {mains_hz} Hz")
     x = np.asarray(x, dtype=float)
     x = x - np.mean(x)
-    if mains_hz < fs / 2:
+    if 0 < mains_hz < fs / 2:
         x = notch(x, fs, mains_hz)
     return bandpass(x, fs, 1.0, min(40.0, fs / 2 - 1))

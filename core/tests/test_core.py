@@ -107,3 +107,34 @@ def test_cli_rejects_bad_window_or_fs(args, capsys):
     err = capsys.readouterr().err
     assert "--window" in err or "--fs" in err
     assert "Traceback" not in err
+
+
+def test_clean_with_mains_zero_skips_notch_but_still_bandpasses():
+    hum = sine(50.0)
+    # With the notch, 50 Hz hum is removed; with mains_hz=0 only the 40 Hz
+    # low-pass acts on it, so some hum leaks through - but no crash.
+    notched = clean(hum, FS, mains_hz=50.0)
+    unnotched = clean(hum, FS, mains_hz=0.0)
+    assert np.std(unnotched[250:-250]) > np.std(notched[250:-250])
+    # Alpha passes untouched either way.
+    alpha = sine(10.0)
+    np.testing.assert_allclose(clean(alpha, FS, 0.0)[250:-250], alpha[250:-250], atol=0.5)
+
+
+def test_clean_rejects_negative_mains():
+    with pytest.raises(ValueError, match="mains frequency"):
+        clean(sine(10.0), FS, mains_hz=-50.0)
+
+
+def test_cli_demo_accepts_mains_zero(capsys):
+    assert main(["demo", "--count", "1", "--mains", "0"]) == 0
+    assert "focus" in capsys.readouterr().out
+
+
+def test_cli_rejects_negative_mains(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["demo", "--count", "1", "--mains", "-60"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--mains" in err
+    assert "Traceback" not in err
