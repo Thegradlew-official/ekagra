@@ -89,7 +89,10 @@ class SerialSource:
             try:
                 if not line or line.startswith(b"#"):
                     continue
-                out[i] = float(line) * self.adc_to_uv
+                value = float(line)
+                if not np.isfinite(value):
+                    continue  # "nan"/"inf" parse as floats but are never real ADC readings
+                out[i] = value * self.adc_to_uv
                 i += 1
                 last_sample = self._clock()
             except ValueError:

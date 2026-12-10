@@ -153,3 +153,10 @@ def test_cli_live_reports_silent_port_and_exits_nonzero(fake_serial, monkeypatch
     assert main(["live", "--port", "/dev/ttyUSB0", "--max-silence", "2"]) == 1
     assert "no EEG samples" in capsys.readouterr().err
     assert fake_serial.instances[-1].closed
+
+
+def test_serial_source_skips_nan_and_inf_lines(fake_serial):
+    lines = [b"2000\r\n", b"nan\r\n", b"inf\r\n", b"-Infinity\r\n", b"2001\r\n", b"2002\r\n"]
+    src, _ = make_source(fake_serial, lines, fs=10.0)
+    x = src.read(0.3)
+    assert x.tolist() == [2000.0, 2001.0, 2002.0]

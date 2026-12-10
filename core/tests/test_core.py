@@ -138,3 +138,11 @@ def test_cli_rejects_negative_mains(capsys):
     err = capsys.readouterr().err
     assert "--mains" in err
     assert "Traceback" not in err
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_focus_score_rejects_non_finite_samples(bad):
+    x = SimulatedEEG(FS, seed=1).read(2.0)
+    x[[10, 300]] = bad
+    with pytest.raises(ValueError, match="2 non-finite sample"):
+        focus_score(x, FS)

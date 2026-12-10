@@ -41,7 +41,9 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
     """Compute focus and relax scores for one window of single-channel EEG.
 
     Raises:
-        ValueError: if `fs` is not positive or the window is shorter than `MIN_WINDOW_S`.
+        ValueError: if `fs` is not positive, the window is shorter than `MIN_WINDOW_S`,
+            or it contains NaN or infinite samples (which would otherwise turn every
+            score into NaN).
     """
     if fs <= 0:
         raise ValueError(f"sampling rate must be positive, got {fs} Hz")
@@ -50,6 +52,13 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
         raise ValueError(
             f"window has {n} samples ({n / fs:.2f} s at {fs:g} Hz); focus_score needs at least "
             f"{MIN_WINDOW_S:g} s ({int(MIN_WINDOW_S * fs)} samples) to resolve the EEG bands"
+        )
+    x = np.asarray(x, dtype=float)
+    bad = int(np.count_nonzero(~np.isfinite(x)))
+    if bad:
+        raise ValueError(
+            f"window has {bad} non-finite sample(s) (NaN or inf); drop or interpolate them "
+            "before calling focus_score"
         )
     if preprocess:
         x = clean(x, fs, mains_hz)
