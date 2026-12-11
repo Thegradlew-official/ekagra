@@ -15,12 +15,37 @@ BANDS: dict[str, tuple[float, float]] = {
 }
 
 
+def as_single_channel(x: np.ndarray) -> np.ndarray:
+    """Return `x` as a 1-D float array of samples from one EEG channel.
+
+    A single row or column, such as `(n, 1)` from `np.loadtxt` or a pandas
+    column, is flattened to `(n,)`. Anything with more than one channel is
+    rejected, because the band and filter maths here work on one channel only.
+
+    Raises:
+        ValueError: if `x` holds more than one channel or more than two dimensions.
+    """
+    x = np.asarray(x, dtype=float)
+    if x.ndim == 1:
+        return x
+    if x.ndim == 2 and min(x.shape) == 1:
+        return x.ravel()
+    raise ValueError(
+        f"expected one EEG channel (shape (n,), (n, 1) or (1, n)), got shape {x.shape}; "
+        "score each channel separately"
+    )
+
+
 def band_powers(
     x: np.ndarray, fs: float, bands: dict[str, tuple[float, float]] | None = None
 ) -> dict[str, float]:
-    """Absolute power (uV^2) in each band for a 1-D signal window."""
+    """Absolute power (uV^2) in each band for a 1-D signal window.
+
+    Raises:
+        ValueError: if `x` holds more than one channel (see `as_single_channel`).
+    """
     bands = bands or BANDS
-    x = np.asarray(x, dtype=float)
+    x = as_single_channel(x)
     nperseg = int(min(len(x), 2 * fs))
     freqs, psd = signal.welch(x, fs=fs, nperseg=nperseg)
     df = freqs[1] - freqs[0]

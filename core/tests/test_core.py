@@ -146,3 +146,21 @@ def test_focus_score_rejects_non_finite_samples(bad):
     x[[10, 300]] = bad
     with pytest.raises(ValueError, match="2 non-finite sample"):
         focus_score(x, FS)
+
+
+@pytest.mark.parametrize("shape", [(-1, 1), (1, -1)])
+def test_single_channel_column_or_row_scores_like_1d(shape):
+    x = SimulatedEEG(FS, state="relaxed", seed=3).read(2.0)
+    flat = focus_score(x, FS)
+    reshaped = focus_score(x.reshape(shape), FS)
+    assert reshaped == flat
+    assert band_powers(x.reshape(shape), FS) == band_powers(x, FS)
+
+
+@pytest.mark.parametrize("shape", [(2, 500), (500, 2), (1, 1, 500)])
+def test_multi_channel_input_is_rejected_with_clear_error(shape):
+    x = np.zeros(shape)
+    with pytest.raises(ValueError, match="expected one EEG channel"):
+        focus_score(x, FS)
+    with pytest.raises(ValueError, match="expected one EEG channel"):
+        band_powers(x, FS)
