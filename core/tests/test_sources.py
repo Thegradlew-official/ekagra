@@ -6,7 +6,7 @@ import types
 import numpy as np
 import pytest
 
-from ekagra import SerialSource, SimulatedEEG
+from ekagra import SerialSource, SimulatedEEG, band_powers
 
 
 class FakeSerial:
@@ -160,3 +160,30 @@ def test_serial_source_skips_nan_and_inf_lines(fake_serial):
     src, _ = make_source(fake_serial, lines, fs=10.0)
     x = src.read(0.3)
     assert x.tolist() == [2000.0, 2001.0, 2002.0]
+
+
+@pytest.mark.parametrize("fs", [0.0, -250.0, float("nan")])
+def test_simulator_rejects_non_positive_sampling_rate(fs):
+    with pytest.raises(ValueError, match="sampling rate"):
+        SimulatedEEG(fs)
+
+
+def test_simulator_rejects_negative_duration():
+    with pytest.raises(ValueError, match="seconds"):
+        SimulatedEEG(250.0, seed=0).read(-1.0)
+
+
+def test_simulator_zero_duration_returns_empty_window():
+    src = SimulatedEEG(250.0, seed=0)
+    assert src.read(0.0).shape == (0,)
+    assert src._t0 == 0.0
+
+
+def test_simulator_does_not_alias_mains_into_alpha_at_low_fs():
+    # At 60 Hz sampling, a 50 Hz hum would alias to 10 Hz and inflate alpha.
+    # The low-rate simulator should match the 250 Hz one in the alpha band.
+    alpha = {}
+    for fs in (250.0, 60.0):
+        x = SimulatedEEG(fs, "focused", seed=1).read(8.0)
+        alpha[fs] = band_powers(x - x.mean(), fs)["alpha"]
+    assert alpha[60.0] == pytest.approx(alpha[250.0], rel=0.3)

@@ -13,11 +13,20 @@ class SimulatedEEG:
 
     state="focused" boosts beta, state="relaxed" boosts alpha. Useful for demos,
     tests and for contributors who don't own an EEG board yet.
+
+    Components at or above Nyquist (`fs / 2`), such as the 50 Hz mains hum at
+    `fs=60`, are left out, as a real ADC's anti-aliasing filter would remove
+    them. Otherwise they would alias into the EEG bands (50 Hz shows up as
+    10 Hz alpha at 60 Hz sampling) and skew the scores.
     """
+
+    MAINS_HZ = 50.0
 
     def __init__(self, fs: float = 250.0, state: str = "neutral", seed: int | None = None):
         if state not in {"neutral", "focused", "relaxed"}:
             raise ValueError("state must be 'neutral', 'focused' or 'relaxed'")
+        if not fs > 0:
+            raise ValueError(f"sampling rate must be positive, got {fs} Hz")
         self.fs = fs
         self.state = state
         self._rng = np.random.default_rng(seed)
@@ -32,13 +41,23 @@ class SimulatedEEG:
         return amps
 
     def read(self, seconds: float) -> np.ndarray:
+        """Return the next `seconds` of signal in microvolts, continuing in time.
+
+        Raises:
+            ValueError: if `seconds` is negative.
+        """
+        if seconds < 0:
+            raise ValueError(f"seconds must be 0 or positive, got {seconds}")
         n = int(seconds * self.fs)
         t = self._t0 + np.arange(n) / self.fs
         self._t0 = t[-1] + 1 / self.fs if n else self._t0
         x = self._rng.normal(0, 3.0, n)
+        nyquist = self.fs / 2
         for f, a in self._amplitudes().items():
-            x += a * np.sin(2 * np.pi * f * t + self._rng.uniform(0, 2 * np.pi))
-        x += 4.0 * np.sin(2 * np.pi * 50.0 * t)  # mains noise
+            if f < nyquist:
+                x += a * np.sin(2 * np.pi * f * t + self._rng.uniform(0, 2 * np.pi))
+        if self.MAINS_HZ < nyquist:
+            x += 4.0 * np.sin(2 * np.pi * self.MAINS_HZ * t)  # mains noise
         return x
 
     def stream(self, window_s: float = 2.0) -> Iterator[np.ndarray]:
