@@ -164,3 +164,46 @@ def test_multi_channel_input_is_rejected_with_clear_error(shape):
         focus_score(x, FS)
     with pytest.raises(ValueError, match="expected one EEG channel"):
         band_powers(x, FS)
+
+
+@pytest.mark.parametrize("level", [0.0, 2048.0, -1.5e6])
+def test_focus_score_rejects_flat_window_instead_of_scoring_zero(level):
+    from ekagra import FlatSignalError
+
+    with pytest.raises(FlatSignalError, match="flat"):
+        focus_score(np.full(int(2 * FS), level), FS)
+
+
+def test_focus_score_still_scores_quiet_but_real_signal():
+    x = 0.5 * np.random.default_rng(0).standard_normal(int(2 * FS))  # ~0.5 uV noise
+    s = focus_score(x, FS)
+    assert 0 <= s.focus <= 100
+
+
+def test_cli_reports_flat_window_and_keeps_going(tmp_path, capsys):
+    import csv
+
+    from ekagra.cli import _run
+
+    sim = SimulatedEEG(FS, "focused", seed=1)
+
+    class DropoutSource:
+        def __init__(self):
+            self.n = 0
+
+        def read(self, seconds):
+            self.n += 1
+            x = sim.read(seconds)
+            return np.full_like(x, 4095.0) if self.n == 2 else x
+
+    out = tmp_path / "s.csv"
+    with out.open("w", newline="") as f:
+        _run(DropoutSource(), FS, 2.0, 3, 50.0, f)
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].startswith("no signal")
+    assert lines[0].startswith("focus") and lines[2].startswith("focus")
+    with out.open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["t_start_s"] for r in rows] == ["0.0", "2.0", "4.0"]
+    assert rows[1]["focus"] == "" and rows[1]["beta"] == ""
+    assert float(rows[2]["focus"]) > 0

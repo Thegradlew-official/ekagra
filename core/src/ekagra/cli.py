@@ -2,6 +2,9 @@
 
 Both commands accept `--csv FILE` to save one row per window (scores and band
 powers) for later analysis in a spreadsheet or pandas.
+
+A flat window (electrode off, amplifier unpowered) is reported as "no signal"
+instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores blank.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ import time
 from typing import TextIO
 
 from ekagra.bands import BANDS
-from ekagra.metrics import MIN_WINDOW_S, FocusScore, focus_score
+from ekagra.metrics import MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
 from ekagra.sources import SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
@@ -24,14 +27,17 @@ def _bar(value: float, width: int = 30) -> str:
     return "#" * filled + "-" * (width - filled)
 
 
-def _csv_row(i: int, window: float, s: FocusScore) -> dict[str, object]:
-    row: dict[str, object] = {
-        "window": i,
-        "t_start_s": round(i * window, 3),
-        "focus": s.focus,
-        "relax": s.relax,
-        "engagement_index": f"{s.engagement_index:.6g}",
-    }
+def _csv_row(i: int, window: float, s: FocusScore | None) -> dict[str, object]:
+    row: dict[str, object] = {"window": i, "t_start_s": round(i * window, 3)}
+    if s is None:  # flat window: keep the timeline, leave the scores blank
+        return row
+    row.update(
+        {
+            "focus": s.focus,
+            "relax": s.relax,
+            "engagement_index": f"{s.engagement_index:.6g}",
+        }
+    )
     row.update({band: f"{s.bands.get(band, 0.0):.6g}" for band in BANDS})
     return row
 
@@ -51,8 +57,13 @@ def _run(
     i = 0
     while count is None or i < count:
         x = source.read(window)
-        s = focus_score(x, fs, mains_hz=mains)
-        print(f"focus {s.focus:5.1f} [{_bar(s.focus)}]  relax {s.relax:5.1f} [{_bar(s.relax)}]")
+        try:
+            s = focus_score(x, fs, mains_hz=mains)
+        except FlatSignalError:
+            s = None
+            print("no signal: flat window, check the electrodes")
+        else:
+            print(f"focus {s.focus:5.1f} [{_bar(s.focus)}]  relax {s.relax:5.1f} [{_bar(s.relax)}]")
         sys.stdout.flush()
         if writer is not None:
             writer.writerow(_csv_row(i, window, s))

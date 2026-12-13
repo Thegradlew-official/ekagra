@@ -22,6 +22,15 @@ _EPS = 1e-12
 # make the zero-phase filters in `clean` fail outright).
 MIN_WINDOW_S = 1.0
 
+# A window whose peak-to-peak swing is below this (in microvolts) carries no EEG:
+# real scalp EEG moves by several uV even at rest, so a flatter trace means a
+# detached electrode, an unpowered front end or an ADC stuck at a rail.
+FLAT_PTP_UV = 1e-3
+
+
+class FlatSignalError(ValueError):
+    """Raised when a window is flat, so there is no signal to score."""
+
 
 @dataclass(frozen=True)
 class FocusScore:
@@ -47,6 +56,9 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
             the window is shorter than `MIN_WINDOW_S`,
             or it contains NaN or infinite samples (which would otherwise turn every
             score into NaN).
+        FlatSignalError: (a `ValueError`) if the window is flat (peak-to-peak below
+            `FLAT_PTP_UV`), which would otherwise score as focus 0 / relax 0 as if
+            it were a real reading.
     """
     if fs <= 0:
         raise ValueError(f"sampling rate must be positive, got {fs} Hz")
@@ -62,6 +74,11 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
         raise ValueError(
             f"window has {bad} non-finite sample(s) (NaN or inf); drop or interpolate them "
             "before calling focus_score"
+        )
+    if np.ptp(x) < FLAT_PTP_UV:
+        raise FlatSignalError(
+            f"window is flat (peak-to-peak {np.ptp(x):.3g} uV); no EEG to score, check that the "
+            "electrodes touch the skin and the amplifier is powered"
         )
     if preprocess:
         x = clean(x, fs, mains_hz)
