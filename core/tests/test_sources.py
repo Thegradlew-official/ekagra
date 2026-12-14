@@ -187,3 +187,30 @@ def test_simulator_does_not_alias_mains_into_alpha_at_low_fs():
         x = SimulatedEEG(fs, "focused", seed=1).read(8.0)
         alpha[fs] = band_powers(x - x.mean(), fs)["alpha"]
     assert alpha[60.0] == pytest.approx(alpha[250.0], rel=0.3)
+
+
+class BusySerial(FakeSerial):
+    """A port that fails to open, like pyserial's SerialException (an OSError)."""
+
+    def __init__(self, port: str, baud: int, timeout: float = 1):
+        raise OSError(2, f"could not open port {port}: No such file or directory")
+
+
+def test_cli_live_reports_unopenable_port_without_traceback(fake_serial, monkeypatch, tmp_path, capsys):
+    from ekagra.cli import main
+
+    monkeypatch.setattr(sys.modules["serial"], "Serial", BusySerial)
+    out = tmp_path / "session.csv"
+    assert main(["live", "--port", "COM9", "--csv", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "cannot open serial port 'COM9'" in err
+    assert "No such file or directory" in err
+    assert not out.exists()  # no empty CSV left behind
+
+
+def test_cli_live_reports_missing_pyserial(monkeypatch, capsys):
+    from ekagra.cli import main
+
+    monkeypatch.setitem(sys.modules, "serial", None)  # makes `import serial` raise ImportError
+    assert main(["live", "--port", "COM3"]) == 1
+    assert "pip install 'ekagra[serial]'" in capsys.readouterr().err

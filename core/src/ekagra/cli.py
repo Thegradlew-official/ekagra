@@ -5,6 +5,10 @@ powers) for later analysis in a spreadsheet or pandas.
 
 A flat window (electrode off, amplifier unpowered) is reported as "no signal"
 instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores blank.
+
+If `live` cannot open the serial port (wrong name, unplugged, port busy) or
+pyserial is missing, it prints a short hint and exits with status 1 instead of
+a traceback.
 """
 
 from __future__ import annotations
@@ -104,13 +108,29 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--mains must be 0 (no notch) or positive, got {args.mains:g}")
     if args.window < MIN_WINDOW_S:
         p.error(f"--window must be at least {MIN_WINDOW_S:g} s to resolve the EEG bands, got {args.window:g}")
+    if args.cmd == "demo":
+        src = SimulatedEEG(args.fs, args.state, seed=42)
+    else:
+        try:
+            src = SerialSource(args.port, args.baud, args.fs, max_silence_s=args.max_silence or None)
+        except ImportError as e:
+            print(f"ekagra: {e}", file=sys.stderr)
+            return 1
+        except OSError as e:  # serial.SerialException is an OSError
+            print(
+                f"ekagra: cannot open serial port {args.port!r}: {e}\n"
+                "check the port name (e.g. COM3 on Windows, /dev/ttyUSB0 or /dev/ttyACM0 on Linux, "
+                "/dev/cu.usbserial-* on macOS), that the headset is plugged in and that no other "
+                "program (such as the Arduino serial monitor) has the port open",
+                file=sys.stderr,
+            )
+            return 1
+    # Opened only once the source is ready, so a bad port leaves no empty CSV behind.
     csv_file = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
     try:
         if args.cmd == "demo":
-            src = SimulatedEEG(args.fs, args.state, seed=42)
             _run(src, args.fs, args.window, args.count, args.mains, csv_file)
         else:
-            src = SerialSource(args.port, args.baud, args.fs, max_silence_s=args.max_silence or None)
             try:
                 _run(src, args.fs, args.window, args.count, args.mains, csv_file)
             except KeyboardInterrupt:
