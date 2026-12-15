@@ -8,7 +8,8 @@ instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores bl
 
 If `live` cannot open the serial port (wrong name, unplugged, port busy) or
 pyserial is missing, it prints a short hint and exits with status 1 instead of
-a traceback.
+a traceback. The same goes for a `--csv` path that cannot be written (missing
+folder, no permission); `live` then closes the serial port before exiting.
 """
 
 from __future__ import annotations
@@ -126,7 +127,17 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
     # Opened only once the source is ready, so a bad port leaves no empty CSV behind.
-    csv_file = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
+    try:
+        csv_file = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
+    except OSError as e:  # missing folder, no permission, path is a directory, ...
+        print(
+            f"ekagra: cannot write CSV file {args.csv!r}: {e.strerror or e}\n"
+            "check that the folder exists and you can write to it",
+            file=sys.stderr,
+        )
+        if args.cmd == "live":
+            src.close()  # release the port so the next run (or the Arduino IDE) can open it
+        return 1
     try:
         if args.cmd == "demo":
             _run(src, args.fs, args.window, args.count, args.mains, csv_file)

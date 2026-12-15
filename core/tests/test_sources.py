@@ -214,3 +214,23 @@ def test_cli_live_reports_missing_pyserial(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "serial", None)  # makes `import serial` raise ImportError
     assert main(["live", "--port", "COM3"]) == 1
     assert "pip install 'ekagra[serial]'" in capsys.readouterr().err
+
+
+def test_cli_demo_reports_unwritable_csv_without_traceback(tmp_path, capsys):
+    from ekagra.cli import main
+
+    out = tmp_path / "missing-folder" / "session.csv"
+    assert main(["demo", "--count", "1", "--csv", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "cannot write CSV file" in err
+    assert "missing-folder" in err
+    assert not out.exists()
+
+
+def test_cli_live_closes_port_when_csv_cannot_be_written(fake_serial, tmp_path, capsys):
+    from ekagra.cli import main
+
+    # A directory cannot be opened as a file, on every OS.
+    assert main(["live", "--port", "COM3", "--csv", str(tmp_path)]) == 1
+    assert "cannot write CSV file" in capsys.readouterr().err
+    assert fake_serial.instances[-1].closed  # port released for the next run
