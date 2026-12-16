@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ekagra.bands import as_single_channel, band_powers
+from ekagra.bands import BANDS, as_single_channel, band_powers
 from ekagra.filters import clean
 
 _EPS = 1e-12
@@ -21,6 +21,12 @@ _EPS = 1e-12
 # so anything shorter cannot resolve the 1-4 Hz delta band (and very short windows
 # make the zero-phase filters in `clean` fail outright).
 MIN_WINDOW_S = 1.0
+
+# Lowest sampling rate focus_score accepts. The focus score is driven by beta
+# power (13-30 Hz), so Nyquist (fs / 2) must reach the top of the beta band.
+# Below this, beta is cut off or missing entirely and a focused signal scores as
+# relaxed (focus 11 / relax 86 at 40 Hz, 0 / 100 at 26 Hz) instead of failing.
+MIN_FS_HZ = 2 * BANDS["beta"][1]
 
 # A window whose peak-to-peak swing is below this (in microvolts) carries no EEG:
 # real scalp EEG moves by several uV even at rest, so a flatter trace means a
@@ -52,7 +58,8 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
     `x` may be shape `(n,)`, `(n, 1)` or `(1, n)`; see `as_single_channel`.
 
     Raises:
-        ValueError: if `fs` is not positive, `x` holds more than one channel,
+        ValueError: if `fs` is below `MIN_FS_HZ` (too low to see the beta band
+            the focus score depends on), `x` holds more than one channel,
             the window is shorter than `MIN_WINDOW_S`,
             or it contains NaN or infinite samples (which would otherwise turn every
             score into NaN).
@@ -62,6 +69,11 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
     """
     if fs <= 0:
         raise ValueError(f"sampling rate must be positive, got {fs} Hz")
+    if fs < MIN_FS_HZ:
+        raise ValueError(
+            f"sampling rate {fs:g} Hz is too low to score focus: the beta band reaches "
+            f"{BANDS['beta'][1]:g} Hz, so fs must be at least {MIN_FS_HZ:g} Hz (Ekagra samples at 250 Hz)"
+        )
     x = as_single_channel(x)
     n = len(x)
     if n < MIN_WINDOW_S * fs:

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from ekagra import MIN_WINDOW_S, SimulatedEEG, band_powers, focus_score, relative_band_powers
+from ekagra import MIN_FS_HZ, MIN_WINDOW_S, SimulatedEEG, band_powers, focus_score, relative_band_powers
 from ekagra.cli import main
 from ekagra.filters import bandpass, clean
 
@@ -99,7 +99,23 @@ def test_focus_score_rejects_non_positive_fs():
         focus_score(sine(10.0), 0)
 
 
-@pytest.mark.parametrize("args", [["--window", "0.1"], ["--window", "0"], ["--fs", "0"]])
+@pytest.mark.parametrize("fs", [4.0, 26.0, 40.0, MIN_FS_HZ - 1])
+def test_focus_score_rejects_fs_too_low_for_beta(fs):
+    # Below MIN_FS_HZ the beta band is cut off, so a focused signal would score
+    # as relaxed (or scipy would fail with a cryptic filter error at very low fs).
+    x = SimulatedEEG(fs, "focused", seed=1).read(4.0)
+    with pytest.raises(ValueError, match=f"at least {MIN_FS_HZ:g} Hz"):
+        focus_score(x, fs)
+
+
+def test_focus_score_at_min_fs_still_reads_focused():
+    assert MIN_FS_HZ == 60.0
+    x = SimulatedEEG(MIN_FS_HZ, "focused", seed=1).read(4.0)
+    s = focus_score(x, MIN_FS_HZ)
+    assert s.focus > 70 and s.relax < 30
+
+
+@pytest.mark.parametrize("args", [["--window", "0.1"], ["--window", "0"], ["--fs", "0"], ["--fs", "40"]])
 def test_cli_rejects_bad_window_or_fs(args, capsys):
     with pytest.raises(SystemExit) as exc:
         main(["demo", "--count", "1", *args])

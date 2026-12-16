@@ -21,7 +21,7 @@ import time
 from typing import TextIO
 
 from ekagra.bands import BANDS
-from ekagra.metrics import MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
+from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
 from ekagra.sources import SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
@@ -97,14 +97,16 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     for sp in (d, live):
-        sp.add_argument("--fs", type=float, default=250.0)
+        sp.add_argument("--fs", type=float, default=250.0, help=f"sampling rate in Hz (min {MIN_FS_HZ:g})")
         sp.add_argument("--window", type=float, default=2.0, help=f"seconds per score (min {MIN_WINDOW_S:g})")
         sp.add_argument("--mains", type=float, default=50.0, help="mains hum to notch, 50 or 60 (0 = off)")
         sp.add_argument("--csv", metavar="FILE", default=None, help="also save one row per window to FILE")
 
     args = p.parse_args(argv)
-    if args.fs <= 0:
-        p.error(f"--fs must be positive, got {args.fs:g}")
+    if args.fs < MIN_FS_HZ:
+        p.error(
+            f"--fs must be at least {MIN_FS_HZ:g} Hz to resolve the beta band used for focus, got {args.fs:g}"
+        )
     if args.mains < 0:
         p.error(f"--mains must be 0 (no notch) or positive, got {args.mains:g}")
     if args.window < MIN_WINDOW_S:
