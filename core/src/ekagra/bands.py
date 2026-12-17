@@ -41,17 +41,41 @@ def band_powers(
 ) -> dict[str, float]:
     """Absolute power (uV^2) in each band for a 1-D signal window.
 
+    Welch's frequency resolution is `fs / min(len(x), 2 * fs)`, so every band
+    must be at least that wide and lie below Nyquist (`fs / 2`) to get any
+    frequency bins. A band with no bins would otherwise read as 0 power, which
+    looks like a real (empty) measurement rather than a window that was too
+    short or a sampling rate that was too low.
+
     Raises:
-        ValueError: if `x` holds more than one channel (see `as_single_channel`).
+        ValueError: if `fs` is not positive, `x` holds more than one channel
+            (see `as_single_channel`) or fewer than 2 samples, `x` contains NaN or
+            infinite samples (which would turn every band into NaN), or a band
+            contains no frequency bins (window too short or band above Nyquist).
     """
     bands = bands or BANDS
+    if not fs > 0:
+        raise ValueError(f"sampling rate must be positive, got {fs} Hz")
     x = as_single_channel(x)
+    if len(x) < 2:
+        raise ValueError(f"need at least 2 samples to estimate band power, got {len(x)}")
+    bad = int(np.count_nonzero(~np.isfinite(x)))
+    if bad:
+        raise ValueError(
+            f"signal has {bad} non-finite sample(s) (NaN or inf); drop or interpolate them first"
+        )
     nperseg = int(min(len(x), 2 * fs))
     freqs, psd = signal.welch(x, fs=fs, nperseg=nperseg)
     df = freqs[1] - freqs[0]
     out: dict[str, float] = {}
     for name, (lo, hi) in bands.items():
         mask = (freqs >= lo) & (freqs < hi)
+        if not mask.any():
+            raise ValueError(
+                f"band {name!r} ({lo:g}-{hi:g} Hz) has no frequency bins: the resolution is "
+                f"{df:.3g} Hz ({len(x)} samples at {fs:g} Hz) and Nyquist is {fs / 2:g} Hz; "
+                "use a longer window or a higher sampling rate"
+            )
         out[name] = float(np.sum(psd[mask]) * df)
     return out
 

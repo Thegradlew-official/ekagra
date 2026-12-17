@@ -223,3 +223,42 @@ def test_cli_reports_flat_window_and_keeps_going(tmp_path, capsys):
     assert [r["t_start_s"] for r in rows] == ["0.0", "2.0", "4.0"]
     assert rows[1]["focus"] == "" and rows[1]["beta"] == ""
     assert float(rows[2]["focus"]) > 0
+
+
+@pytest.mark.parametrize("fs", [0.0, -250.0, float("nan")])
+def test_band_powers_rejects_non_positive_fs(fs):
+    with pytest.raises(ValueError, match="sampling rate must be positive"):
+        band_powers(sine(10.0), fs)
+
+
+@pytest.mark.parametrize("n", [0, 1])
+def test_band_powers_rejects_fewer_than_two_samples(n):
+    with pytest.raises(ValueError, match="at least 2 samples"):
+        band_powers(np.ones(n), FS)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_band_powers_rejects_non_finite_samples(bad):
+    x = sine(10.0)
+    x[5] = bad
+    with pytest.raises(ValueError, match="non-finite"):
+        band_powers(x, FS)
+    with pytest.raises(ValueError, match="non-finite"):
+        relative_band_powers(x, FS)
+
+
+def test_band_powers_rejects_window_too_short_for_delta_instead_of_reading_zero():
+    # 50 samples at 250 Hz -> 5 Hz bins, so the 1-4 Hz delta band has none.
+    with pytest.raises(ValueError, match="'delta'.*no frequency bins"):
+        band_powers(sine(10.0)[:50], FS)
+
+
+def test_band_powers_rejects_band_above_nyquist():
+    with pytest.raises(ValueError, match="'ultra'.*Nyquist is 125"):
+        band_powers(sine(10.0), FS, {"alpha": (8, 13), "ultra": (130, 150)})
+
+
+def test_band_powers_short_window_with_enough_resolution_still_works():
+    # 100 samples at 250 Hz -> 2.5 Hz bins: every classic band still gets a bin.
+    p = band_powers(sine(10.0)[:100], FS)
+    assert max(p, key=p.get) == "alpha"
