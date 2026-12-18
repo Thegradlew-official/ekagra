@@ -10,12 +10,17 @@ If `live` cannot open the serial port (wrong name, unplugged, port busy) or
 pyserial is missing, it prints a short hint and exits with status 1 instead of
 a traceback. The same goes for a `--csv` path that cannot be written (missing
 folder, no permission); `live` then closes the serial port before exiting.
+
+Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
+negative `--max-silence` or a `--count` below 1 are usage errors (exit status 2),
+not tracebacks or runs that silently do nothing.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import math
 import sys
 import time
 from typing import TextIO
@@ -25,6 +30,28 @@ from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore,
 from ekagra.sources import SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
+
+
+def _finite_float(text: str) -> float:
+    """argparse type: a float that is not NaN or infinite."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid number: {text!r}") from None
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"must be a finite number, got {text!r}")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    """argparse type: an integer of at least 1."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid whole number: {text!r}") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
+    return value
 
 
 def _bar(value: float, width: int = 30) -> str:
@@ -82,24 +109,32 @@ def main(argv: list[str] | None = None) -> int:
 
     d = sub.add_parser("demo", help="run on simulated EEG")
     d.add_argument("--state", default="focused", choices=["neutral", "focused", "relaxed"])
-    d.add_argument("--count", type=int, default=5)
+    d.add_argument("--count", type=_positive_int, default=5)
 
     live = sub.add_parser("live", help="read from the ESP32 over serial")
     live.add_argument("--port", required=True)
     live.add_argument("--baud", type=int, default=115200)
-    live.add_argument("--count", type=int, default=None)
+    live.add_argument(
+        "--count", type=_positive_int, default=None, help="stop after N windows (default: run until Ctrl+C)"
+    )
     live.add_argument(
         "--max-silence",
-        type=float,
+        type=_finite_float,
         default=5.0,
         metavar="SECONDS",
         help="give up if no samples arrive for this long (0 = wait forever)",
     )
 
     for sp in (d, live):
-        sp.add_argument("--fs", type=float, default=250.0, help=f"sampling rate in Hz (min {MIN_FS_HZ:g})")
-        sp.add_argument("--window", type=float, default=2.0, help=f"seconds per score (min {MIN_WINDOW_S:g})")
-        sp.add_argument("--mains", type=float, default=50.0, help="mains hum to notch, 50 or 60 (0 = off)")
+        sp.add_argument(
+            "--fs", type=_finite_float, default=250.0, help=f"sampling rate in Hz (min {MIN_FS_HZ:g})"
+        )
+        sp.add_argument(
+            "--window", type=_finite_float, default=2.0, help=f"seconds per score (min {MIN_WINDOW_S:g})"
+        )
+        sp.add_argument(
+            "--mains", type=_finite_float, default=50.0, help="mains hum to notch, 50 or 60 (0 = off)"
+        )
         sp.add_argument("--csv", metavar="FILE", default=None, help="also save one row per window to FILE")
 
     args = p.parse_args(argv)
@@ -111,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--mains must be 0 (no notch) or positive, got {args.mains:g}")
     if args.window < MIN_WINDOW_S:
         p.error(f"--window must be at least {MIN_WINDOW_S:g} s to resolve the EEG bands, got {args.window:g}")
+    if args.cmd == "live" and args.max_silence < 0:
+        p.error(f"--max-silence must be 0 (wait forever) or positive, got {args.max_silence:g}")
     if args.cmd == "demo":
         src = SimulatedEEG(args.fs, args.state, seed=42)
     else:

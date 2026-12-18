@@ -262,3 +262,35 @@ def test_band_powers_short_window_with_enough_resolution_still_works():
     # 100 samples at 250 Hz -> 2.5 Hz bins: every classic band still gets a bin.
     p = band_powers(sine(10.0)[:100], FS)
     assert max(p, key=p.get) == "alpha"
+
+
+@pytest.mark.parametrize(
+    ("cmd", "args", "option"),
+    [
+        (["demo"], ["--window", "nan"], "--window"),
+        (["demo"], ["--fs", "inf"], "--fs"),
+        (["demo"], ["--fs", "nan"], "--fs"),
+        (["demo"], ["--mains", "nan"], "--mains"),
+        (["demo"], ["--count", "0"], "--count"),
+        (["demo"], ["--count", "-1"], "--count"),
+        (["demo"], ["--count", "1.5"], "--count"),
+        (["live", "--port", "COM_UNUSED"], ["--max-silence", "-1"], "--max-silence"),
+        (["live", "--port", "COM_UNUSED"], ["--max-silence", "nan"], "--max-silence"),
+    ],
+)
+def test_cli_rejects_non_finite_or_out_of_range_numbers(cmd, args, option, capsys):
+    # These used to end in a traceback (nan/inf window or fs), run with no notch
+    # (nan mains), do nothing (count <= 0) or time out instantly (negative silence).
+    with pytest.raises(SystemExit) as exc:
+        main([*cmd, *args])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert option in err
+    assert "Traceback" not in err
+
+
+def test_cli_live_still_accepts_max_silence_zero(capsys):
+    # 0 keeps meaning "wait forever"; it must get past validation to the port step.
+    rc = main(["live", "--port", "/dev/does-not-exist-ekagra", "--max-silence", "0", "--count", "1"])
+    assert rc == 1
+    assert "--max-silence" not in capsys.readouterr().err
