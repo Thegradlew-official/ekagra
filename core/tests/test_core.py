@@ -3,7 +3,7 @@ import pytest
 
 from ekagra import MIN_FS_HZ, MIN_WINDOW_S, SimulatedEEG, band_powers, focus_score, relative_band_powers
 from ekagra.cli import main
-from ekagra.filters import bandpass, clean
+from ekagra.filters import bandpass, clean, notch
 
 FS = 250.0
 
@@ -35,6 +35,49 @@ def test_bandpass_removes_dc_and_high_freq():
 def test_bandpass_rejects_cutoff_above_nyquist():
     with pytest.raises(ValueError):
         bandpass(sine(10.0), FS, 1, 200)
+
+
+@pytest.mark.parametrize(
+    ("fs", "low", "high", "match"),
+    [
+        (FS, 0.0, 40.0, "0 < low < high"),
+        (FS, -1.0, 40.0, "0 < low < high"),
+        (FS, 30.0, 10.0, "0 < low < high"),
+        (FS, 10.0, 10.0, "0 < low < high"),
+        (0.0, 1.0, 40.0, "sampling rate must be positive"),
+        (-FS, 1.0, 40.0, "sampling rate must be positive"),
+    ],
+)
+def test_bandpass_rejects_bad_cutoffs_or_fs_with_clear_error(fs, low, high, match):
+    with pytest.raises(ValueError, match=match):
+        bandpass(sine(10.0), fs, low, high)
+
+
+def test_bandpass_rejects_signal_too_short_for_padding():
+    with pytest.raises(ValueError, match=r"needs more than 27 samples .* got 20"):
+        bandpass(sine(10.0)[:20], FS, 1, 40)
+    assert bandpass(sine(10.0)[:28], FS, 1, 40).shape == (28,)
+
+
+@pytest.mark.parametrize("freq", [0.0, -50.0, FS / 2, 200.0])
+def test_notch_rejects_frequency_outside_zero_to_nyquist(freq):
+    # FS / 2 used to "succeed" and filter at Nyquist; the others raised scipy errors.
+    with pytest.raises(ValueError, match="between 0 and Nyquist"):
+        notch(sine(10.0), FS, freq)
+
+
+def test_notch_rejects_signal_too_short_and_bad_fs():
+    with pytest.raises(ValueError, match=r"50 Hz notch needs more than 9 samples"):
+        notch(sine(10.0)[:5], FS)
+    with pytest.raises(ValueError, match="sampling rate must be positive"):
+        notch(sine(10.0), 0.0)
+
+
+def test_notch_still_removes_mains_from_list_input():
+    hum = list(sine(10.0) + sine(50.0, amp=20.0))
+    y = notch(hum, FS, 50.0)
+    p = band_powers(y, FS, {"alpha": (8, 13), "mains": (48, 52)})
+    assert p["mains"] < 0.01 * p["alpha"]
 
 
 def test_clean_removes_mains():
