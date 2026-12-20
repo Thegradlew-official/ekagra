@@ -36,8 +36,9 @@ samples are raw 12-bit ADC values (0–4095).
 ## Python core
 
 [`core/`](../core) is an optional companion for offline work: recording, analysis and research
-with NumPy/SciPy. It reads `firmware/ekagra_usb` over serial today; a WebSocket client for
-`ekagra_wifi` is planned.
+with NumPy/SciPy. It reads `firmware/ekagra_usb` over serial today. For `ekagra_wifi`,
+`ekagra.decode_packet` already parses the packet above and `ekagra.lost_packets` counts gaps in
+`seq`; the WebSocket client that uses them is planned.
 
 ## Design rules
 
