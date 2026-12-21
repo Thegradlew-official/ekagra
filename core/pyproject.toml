@@ -23,7 +23,8 @@ dependencies = ["numpy>=1.24", "scipy>=1.10"]
 
 [project.optional-dependencies]
 serial = ["pyserial>=3.5"]
-dev = ["pytest>=8", "ruff>=0.5"]
+wifi = ["websocket-client>=1.6"]
+dev = ["pytest>=8", "ruff>=0.5", "websocket-client>=1.6"]
 
 [project.scripts]
 ekagra = "ekagra.cli:main"

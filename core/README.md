@@ -4,7 +4,7 @@ Signal processing and neurofeedback scoring for single-channel EEG.
 
 ```bash
 cd core
-pip install -e ".[dev]"        # add ,serial for real hardware
+pip install -e ".[dev]"        # add ,serial (USB) or ,wifi for real hardware
 ekagra demo --state focused
 ekagra demo --state relaxed
 ekagra demo --count 30 --csv session.csv   # save scores + band powers per window
@@ -22,7 +22,8 @@ pytest
 | `filters.py` | DC removal, 50/60 Hz notch, 1–40 Hz band-pass |
 | `bands.py` | Welch PSD and delta/theta/alpha/beta/gamma band power |
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
-| `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb` |
+| `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb`, `EkagraWebSocket` for `firmware/ekagra_wifi` |
+| `packets.py` | Decodes the Wi-Fi packets and counts lost ones |
 | `cli.py` | `ekagra demo` / `ekagra live`, optional `--csv FILE` logging |
 
 ```python
@@ -31,6 +32,18 @@ from ekagra import SimulatedEEG, focus_score
 eeg = SimulatedEEG(fs=250, state="focused")
 score = focus_score(eeg.read(2.0), fs=250)
 print(score.focus, score.relax)
+```
+
+Reading a headset over Wi-Fi (join its `Ekagra-XXXX` network and close the phone app first,
+because the headset streams to one viewer at a time):
+
+```python
+from ekagra import EkagraWebSocket, focus_score
+
+headset = EkagraWebSocket()  # ws://192.168.4.1:81
+score = focus_score(headset.read(2.0), fs=headset.fs)
+print(score.focus, score.relax, "lost packets:", headset.packets_lost)
+headset.close()
 ```
 
 > Scores are heuristics for training and research, **not** medical measurements.

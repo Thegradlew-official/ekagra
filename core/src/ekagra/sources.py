@@ -1,11 +1,15 @@
-"""Data sources: a simulator for development and a serial reader for real hardware."""
+"""Data sources: a simulator for development, plus serial and Wi-Fi readers for real hardware."""
 
 from __future__ import annotations
 
+import socket
 import time
 from collections.abc import Iterator
+from urllib.parse import urlsplit
 
 import numpy as np
+
+from ekagra.packets import PacketError, decode_packet, lost_packets
 
 
 class SimulatedEEG:
@@ -132,3 +136,99 @@ class SerialSource:
 
     def close(self) -> None:
         self._ser.close()
+
+
+class EkagraWebSocket:
+    """Reads samples from `firmware/ekagra_wifi` over its WebSocket (250 Hz raw ADC values).
+
+    Join the headset's `Ekagra-XXXX` Wi-Fi first. The headset streams to one
+    viewer at a time and the newest one wins, so close the phone app while
+    recording or the two will keep disconnecting each other.
+
+    `packets_lost` counts gaps in the packet numbers since connecting. Samples
+    on either side of a gap are joined together, so check it after each `read`
+    if exact timing matters. Unreadable packets are skipped and count as lost.
+
+    `read` raises `TimeoutError` if no valid sample arrives for `max_silence_s`
+    seconds (`None` waits forever) and `ConnectionError` if the headset
+    disconnects. Samples received before the error stay buffered.
+
+    Requires `pip install ekagra[wifi]`.
+    """
+
+    def __init__(
+        self,
+        url: str = "ws://192.168.4.1:81",
+        fs: float = 250.0,
+        adc_to_uv: float = 1.0,
+        max_silence_s: float | None = 5.0,
+    ):
+        try:
+            import websocket  # type: ignore
+        except ImportError as e:
+            raise ImportError("EkagraWebSocket needs websocket-client: pip install 'ekagra[wifi]'") from e
+        address = urlsplit(url)
+        if address.scheme != "ws" or not address.hostname:
+            raise ValueError(f"url must look like ws://192.168.4.1:81, got {url!r}")
+        self.url = url
+        self.fs = fs
+        self.adc_to_uv = adc_to_uv
+        self.max_silence_s = max_silence_s
+        self.packets_lost = 0
+        self._last_seq: int | None = None
+        self._buf = np.empty(0)
+        self._clock = time.monotonic
+        self._websocket = websocket
+        try:
+            # The headset is on the local network, so connect directly: websocket-client
+            # would otherwise send this through any http_proxy set on the computer.
+            sock = socket.create_connection((address.hostname, address.port or 80), timeout=5)
+            self._ws = websocket.create_connection(url, timeout=5, socket=sock)
+        except (OSError, websocket.WebSocketException) as e:
+            raise ConnectionError(
+                f"cannot connect to {url}: {e}; check that this computer is on the headset's "
+                "Ekagra-XXXX Wi-Fi and that firmware/ekagra_wifi is running"
+            ) from e
+        self._ws.settimeout(1)  # wake up regularly so `read` can check for silence
+
+    def read(self, seconds: float) -> np.ndarray:
+        """Return the next `seconds` of signal, waiting for it to arrive."""
+        if seconds < 0:
+            raise ValueError(f"seconds must be 0 or positive, got {seconds}")
+        n = int(seconds * self.fs)
+        last_sample = self._clock()
+        while self._buf.size < n:
+            samples = self._receive()
+            if samples.size:
+                self._buf = np.concatenate([self._buf, samples])
+                last_sample = self._clock()
+            elif self.max_silence_s is not None:
+                silent_for = self._clock() - last_sample
+                if silent_for > self.max_silence_s:
+                    raise TimeoutError(f"no EEG samples from {self.url} for {silent_for:.1f} s")
+        out, self._buf = self._buf[:n], self._buf[n:]
+        return out * self.adc_to_uv
+
+    def _receive(self) -> np.ndarray:
+        """Samples of the next message; empty on a 1 s timeout or an unusable message."""
+        try:
+            opcode, data = self._ws.recv_data()
+        except (TimeoutError, self._websocket.WebSocketTimeoutException):
+            return np.empty(0)
+        except (OSError, self._websocket.WebSocketException) as e:
+            raise ConnectionError(f"lost the connection to {self.url}: {e}") from e
+        if opcode == self._websocket.ABNF.OPCODE_CLOSE:
+            raise ConnectionError(f"{self.url} closed the connection")
+        if opcode != self._websocket.ABNF.OPCODE_BINARY:
+            return np.empty(0)
+        try:
+            packet = decode_packet(data)
+        except PacketError:
+            return np.empty(0)
+        self.packets_lost += lost_packets(self._last_seq, packet.seq)
+        self._last_seq = packet.seq
+        return packet.samples
+
+    def close(self) -> None:
+        self._ws.close()
+        self._ws.shutdown()  # close() skips the socket if the headset hung up first

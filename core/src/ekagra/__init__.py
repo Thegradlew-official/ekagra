@@ -3,13 +3,14 @@
 from ekagra.bands import BANDS, band_powers, relative_band_powers
 from ekagra.metrics import FLAT_PTP_UV, MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
 from ekagra.packets import Packet, PacketError, decode_packet, lost_packets
-from ekagra.sources import SerialSource, SimulatedEEG
+from ekagra.sources import EkagraWebSocket, SerialSource, SimulatedEEG
 
 __all__ = [
     "BANDS",
     "FLAT_PTP_UV",
     "MIN_FS_HZ",
     "MIN_WINDOW_S",
+    "EkagraWebSocket",
     "FlatSignalError",
     "FocusScore",
     "Packet",

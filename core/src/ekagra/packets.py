@@ -8,7 +8,7 @@ Each packet is a run of little-endian uint16 values (see docs/architecture.md):
 signal in dBm stored as an int16, and the samples are raw 12-bit ADC values.
 
 This module only parses bytes, so it needs no network library and can be used
-on recordings, in tests and by a future WebSocket source alike.
+on recordings, in tests and by `ekagra.sources.EkagraWebSocket` alike.
 """
 
 from __future__ import annotations
