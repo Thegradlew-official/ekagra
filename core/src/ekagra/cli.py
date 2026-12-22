@@ -1,4 +1,8 @@
-"""Command line interface: `ekagra demo` or `ekagra live --port COM3`.
+"""Command line interface: `ekagra demo`, `ekagra live --port COM3` or `ekagra live --ws`.
+
+`live --port` reads `firmware/ekagra_usb` over USB serial; `live --ws [URL]` reads
+`firmware/ekagra_wifi` over its WebSocket (default ws://192.168.4.1:81, needs
+`pip install ekagra[wifi]`) and warns at the end if any packets were lost.
 
 Both commands accept `--csv FILE` to save one row per window (scores and band
 powers) for later analysis in a spreadsheet or pandas.
@@ -8,7 +12,8 @@ instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores bl
 
 If `live` cannot open the serial port (wrong name, unplugged, port busy) or
 pyserial is missing, it prints a short hint and exits with status 1 instead of
-a traceback. The same goes for a `--csv` path that cannot be written (missing
+a traceback; so does `live --ws` when the headset cannot be reached or drops the
+connection mid-run. The same goes for a `--csv` path that cannot be written (missing
 folder, no permission); `live` then closes the serial port before exiting.
 
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
@@ -27,7 +32,7 @@ from typing import TextIO
 
 from ekagra.bands import BANDS
 from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
-from ekagra.sources import SerialSource, SimulatedEEG
+from ekagra.sources import DEFAULT_WS_URL, EkagraWebSocket, SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
 
@@ -111,9 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--state", default="focused", choices=["neutral", "focused", "relaxed"])
     d.add_argument("--count", type=_positive_int, default=5)
 
-    live = sub.add_parser("live", help="read from the ESP32 over serial")
-    live.add_argument("--port", required=True)
-    live.add_argument("--baud", type=int, default=115200)
+    live = sub.add_parser("live", help="read from the headset over USB serial or Wi-Fi")
+    how = live.add_mutually_exclusive_group(required=True)
+    how.add_argument("--port", help="serial port of firmware/ekagra_usb, e.g. COM3 or /dev/ttyUSB0")
+    how.add_argument(
+        "--ws",
+        nargs="?",
+        const=DEFAULT_WS_URL,
+        metavar="URL",
+        help=f"WebSocket of firmware/ekagra_wifi (default {DEFAULT_WS_URL}); join its Wi-Fi first",
+    )
+    live.add_argument("--baud", type=int, default=115200, help="serial baud rate (--port only)")
     live.add_argument(
         "--count", type=_positive_int, default=None, help="stop after N windows (default: run until Ctrl+C)"
     )
@@ -150,6 +163,14 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--max-silence must be 0 (wait forever) or positive, got {args.max_silence:g}")
     if args.cmd == "demo":
         src = SimulatedEEG(args.fs, args.state, seed=42)
+    elif args.ws is not None:
+        try:
+            src = EkagraWebSocket(args.ws, args.fs, max_silence_s=args.max_silence or None)
+        except ValueError as e:
+            p.error(f"--ws: {e}")
+        except (ImportError, ConnectionError) as e:
+            print(f"ekagra: {e}", file=sys.stderr)
+            return 1
     else:
         try:
             src = SerialSource(args.port, args.baud, args.fs, max_silence_s=args.max_silence or None)
@@ -185,10 +206,17 @@ def main(argv: list[str] | None = None) -> int:
                 _run(src, args.fs, args.window, args.count, args.mains, csv_file)
             except KeyboardInterrupt:
                 time.sleep(0)
-            except TimeoutError as e:
+            except (TimeoutError, ConnectionError) as e:
                 print(f"ekagra: {e}", file=sys.stderr)
                 return 1
             finally:
+                lost = getattr(src, "packets_lost", 0)
+                if lost:
+                    print(
+                        f"ekagra: warning: {lost} Wi-Fi packet(s) lost; scores near the gaps "
+                        "may be off (move closer to the headset or close the phone app)",
+                        file=sys.stderr,
+                    )
                 src.close()
     finally:
         if csv_file is not None:

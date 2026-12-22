@@ -134,3 +134,89 @@ def test_missing_dependency_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "websocket", None)
     with pytest.raises(ImportError, match=r"ekagra\[wifi\]"):
         EkagraWebSocket()
+
+
+def eeg_packets(n_samples: int, first_seq: int = 0, skip: int | None = None) -> bytes:
+    """A 10 Hz wave around mid-scale, as uint16 ADC values in 64-sample packets."""
+    t = np.arange(n_samples) / 250.0
+    values = (2048 + 400 * np.sin(2 * np.pi * 10 * t)).astype(int).tolist()
+    out = b""
+    for k, start in enumerate(range(0, n_samples, 64)):
+        if k != skip:
+            out += frame(packet(first_seq + k, values[start : start + 64]))
+    return out
+
+
+def test_cli_live_ws_scores_a_window(headset, tmp_path, capsys):
+    from ekagra.cli import main
+
+    out = tmp_path / "wifi.csv"
+    rc = main(["live", "--ws", headset(eeg_packets(512)), "--count", "1", "--csv", str(out)])
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "relax" in captured.out
+    assert "lost" not in captured.err
+    assert len(out.read_text().splitlines()) == 2  # header + one window
+
+
+def test_cli_live_ws_warns_about_lost_packets(headset, capsys):
+    from ekagra.cli import main
+
+    rc = main(["live", "--ws", headset(eeg_packets(640, skip=2)), "--count", "1"])
+    assert rc == 0
+    assert "1 Wi-Fi packet(s) lost" in capsys.readouterr().err
+
+
+def test_cli_live_ws_exits_cleanly_when_the_headset_hangs_up(headset, capsys):
+    from ekagra.cli import main
+
+    rc = main(["live", "--ws", headset(eeg_packets(128), hang_up=True), "--count", "1"])
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "connection" in err
+    assert "Traceback" not in err
+
+
+def test_cli_live_ws_unreachable_headset_gives_a_wifi_hint(tmp_path, capsys):
+    from ekagra.cli import main
+
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        port = s.getsockname()[1]
+    out = tmp_path / "never.csv"
+    rc = main(["live", "--ws", f"ws://127.0.0.1:{port}", "--csv", str(out)])
+    assert rc == 1
+    assert "Ekagra-XXXX Wi-Fi" in capsys.readouterr().err
+    assert not out.exists()  # no empty CSV left behind
+
+
+def test_cli_live_ws_bad_url_is_a_usage_error(capsys):
+    from ekagra.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["live", "--ws", "http://192.168.4.1"])
+    assert exc.value.code == 2
+    assert "--ws" in capsys.readouterr().err
+
+
+def test_cli_live_needs_exactly_one_of_port_or_ws(capsys):
+    from ekagra.cli import main
+
+    for argv in (["live"], ["live", "--port", "COM3", "--ws"]):
+        with pytest.raises(SystemExit) as exc:
+            main(argv)
+        assert exc.value.code == 2
+
+
+def test_cli_live_ws_defaults_to_the_headset_address(monkeypatch):
+    from ekagra import cli
+
+    seen = {}
+
+    class Stub:
+        def __init__(self, url, fs, max_silence_s):
+            seen.update(url=url, max_silence_s=max_silence_s)
+            raise ConnectionError("stub")
+
+    monkeypatch.setattr(cli, "EkagraWebSocket", Stub)
+    assert cli.main(["live", "--ws", "--max-silence", "0"]) == 1
+    assert seen == {"url": "ws://192.168.4.1:81", "max_silence_s": None}

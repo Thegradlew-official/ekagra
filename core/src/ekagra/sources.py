@@ -138,6 +138,10 @@ class SerialSource:
         self._ser.close()
 
 
+DEFAULT_WS_URL = "ws://192.168.4.1:81"
+"""Address of `firmware/ekagra_wifi` on its own Ekagra-XXXX Wi-Fi network."""
+
+
 class EkagraWebSocket:
     """Reads samples from `firmware/ekagra_wifi` over its WebSocket (250 Hz raw ADC values).
 
@@ -158,7 +162,7 @@ class EkagraWebSocket:
 
     def __init__(
         self,
-        url: str = "ws://192.168.4.1:81",
+        url: str = DEFAULT_WS_URL,
         fs: float = 250.0,
         adc_to_uv: float = 1.0,
         max_silence_s: float | None = 5.0,

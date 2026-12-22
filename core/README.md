@@ -12,6 +12,8 @@ ekagra demo --mains 60                     # US mains; --mains 0 turns the notch
 ekagra live --port /dev/ttyUSB0   # flash firmware/ekagra_usb first; COM3 on Windows
                                   # exits with a hint if no samples arrive for 5 s (--max-silence)
                                   # prints "no signal" for flat windows (electrode off) instead of 0/0
+ekagra live --ws                  # firmware/ekagra_wifi: join its Ekagra-XXXX Wi-Fi first (needs ,wifi)
+                                  # same as --ws ws://192.168.4.1:81; warns if Wi-Fi packets were lost
 pytest
 ```
 
@@ -24,7 +26,7 @@ pytest
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
 | `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb`, `EkagraWebSocket` for `firmware/ekagra_wifi` |
 | `packets.py` | Decodes the Wi-Fi packets and counts lost ones |
-| `cli.py` | `ekagra demo` / `ekagra live`, optional `--csv FILE` logging |
+| `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging |
 
 ```python
 from ekagra import SimulatedEEG, focus_score
