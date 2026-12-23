@@ -38,6 +38,31 @@ class FlatSignalError(ValueError):
     """Raised when a window is flat, so there is no signal to score."""
 
 
+# Population midpoints: the ratio at which a score reads 50. They suit nobody in
+# particular, which is why `Calibration` exists.
+DEFAULT_ENGAGEMENT_MIDPOINT = 0.5
+DEFAULT_RELAX_MIDPOINT = 1.0
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """Personal midpoints for the focus and relax curves.
+
+    `engagement_midpoint` is the beta / (alpha + theta) ratio that scores focus 50,
+    and `relax_midpoint` the alpha / beta ratio that scores relax 50. Build one from
+    two short recordings with `ekagra.calibration.calibrate`.
+    """
+
+    engagement_midpoint: float = DEFAULT_ENGAGEMENT_MIDPOINT
+    relax_midpoint: float = DEFAULT_RELAX_MIDPOINT
+
+    def __post_init__(self) -> None:
+        for name in ("engagement_midpoint", "relax_midpoint"):
+            value = getattr(self, name)
+            if not (np.isfinite(value) and value > 0):
+                raise ValueError(f"{name} must be a positive finite number, got {value}")
+
+
 @dataclass(frozen=True)
 class FocusScore:
     focus: float  # 0..100
@@ -52,10 +77,18 @@ def _squash(ratio: float, midpoint: float = 1.0) -> float:
     return float(100.0 / (1.0 + np.exp(-1.0 * z)))
 
 
-def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bool = True) -> FocusScore:
+def focus_score(
+    x: np.ndarray,
+    fs: float,
+    mains_hz: float = 50.0,
+    preprocess: bool = True,
+    calibration: Calibration | None = None,
+) -> FocusScore:
     """Compute focus and relax scores for one window of single-channel EEG.
 
     `x` may be shape `(n,)`, `(n, 1)` or `(1, n)`; see `as_single_channel`.
+    Pass a `Calibration` to centre the scores on one person's own ratios instead
+    of the population defaults.
 
     Raises:
         ValueError: if `fs` is below `MIN_FS_HZ` (too low to see the beta band
@@ -97,9 +130,10 @@ def focus_score(x: np.ndarray, fs: float, mains_hz: float = 50.0, preprocess: bo
     p = band_powers(x, fs)
     engagement = p["beta"] / (p["alpha"] + p["theta"] + _EPS)
     relax_ratio = p["alpha"] / (p["beta"] + _EPS)
+    cal = calibration or Calibration()
     return FocusScore(
-        focus=round(_squash(engagement, midpoint=0.5), 1),
-        relax=round(_squash(relax_ratio, midpoint=1.0), 1),
+        focus=round(_squash(engagement, midpoint=cal.engagement_midpoint), 1),
+        relax=round(_squash(relax_ratio, midpoint=cal.relax_midpoint), 1),
         engagement_index=float(engagement),
         bands=p,
     )

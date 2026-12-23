@@ -1,7 +1,16 @@
 """Ekagra core: EEG signal processing and neurofeedback scoring."""
 
 from ekagra.bands import BANDS, band_powers, relative_band_powers
-from ekagra.metrics import FLAT_PTP_UV, MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
+from ekagra.calibration import calibrate
+from ekagra.metrics import (
+    FLAT_PTP_UV,
+    MIN_FS_HZ,
+    MIN_WINDOW_S,
+    Calibration,
+    FlatSignalError,
+    FocusScore,
+    focus_score,
+)
 from ekagra.packets import Packet, PacketError, decode_packet, lost_packets
 from ekagra.sources import EkagraWebSocket, SerialSource, SimulatedEEG
 
@@ -10,6 +19,7 @@ __all__ = [
     "FLAT_PTP_UV",
     "MIN_FS_HZ",
     "MIN_WINDOW_S",
+    "Calibration",
     "EkagraWebSocket",
     "FlatSignalError",
     "FocusScore",
@@ -18,6 +28,7 @@ __all__ = [
     "SerialSource",
     "SimulatedEEG",
     "band_powers",
+    "calibrate",
     "decode_packet",
     "focus_score",
     "lost_packets",

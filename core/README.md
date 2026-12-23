@@ -24,6 +24,7 @@ pytest
 | `filters.py` | DC removal, 50/60 Hz notch, 1–40 Hz band-pass |
 | `bands.py` | Welch PSD and delta/theta/alpha/beta/gamma band power |
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
+| `calibration.py` | `calibrate()` → personal midpoints from a relaxed and a focused recording |
 | `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb`, `EkagraWebSocket` for `firmware/ekagra_wifi` |
 | `packets.py` | Decodes the Wi-Fi packets and counts lost ones |
 | `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging |
@@ -46,6 +47,15 @@ headset = EkagraWebSocket()  # ws://192.168.4.1:81
 score = focus_score(headset.read(2.0), fs=headset.fs)
 print(score.focus, score.relax, "lost packets:", headset.packets_lost)
 headset.close()
+```
+
+Calibrating for one person (about 60 s calm with eyes open, then 60 s of mental arithmetic):
+
+```python
+from ekagra import calibrate, focus_score
+
+cal = calibrate(relaxed=headset.read(60), focused=headset.read(60), fs=headset.fs)
+score = focus_score(headset.read(2.0), fs=headset.fs, calibration=cal)
 ```
 
 > Scores are heuristics for training and research, **not** medical measurements.
