@@ -5,7 +5,8 @@
 `pip install ekagra[wifi]`) and warns at the end if any packets were lost.
 
 Both commands accept `--csv FILE` to save one row per window (scores and band
-powers) for later analysis in a spreadsheet or pandas.
+powers) for later analysis in a spreadsheet or pandas, and `--calibration FILE` to
+score with a person's own midpoints saved by `ekagra.save_calibration`.
 
 A flat window (electrode off, amplifier unpowered) is reported as "no signal"
 instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores blank.
@@ -31,7 +32,8 @@ import time
 from typing import TextIO
 
 from ekagra.bands import BANDS
-from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, FlatSignalError, FocusScore, focus_score
+from ekagra.calibration import load_calibration
+from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, Calibration, FlatSignalError, FocusScore, focus_score
 from ekagra.sources import DEFAULT_WS_URL, EkagraWebSocket, SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
@@ -86,6 +88,7 @@ def _run(
     count: int | None,
     mains: float,
     csv_file: TextIO | None = None,
+    calibration: Calibration | None = None,
 ) -> None:
     writer = None
     if csv_file is not None:
@@ -95,7 +98,7 @@ def _run(
     while count is None or i < count:
         x = source.read(window)
         try:
-            s = focus_score(x, fs, mains_hz=mains)
+            s = focus_score(x, fs, mains_hz=mains, calibration=calibration)
         except FlatSignalError:
             s = None
             print("no signal: flat window, check the electrodes")
@@ -149,6 +152,12 @@ def main(argv: list[str] | None = None) -> int:
             "--mains", type=_finite_float, default=50.0, help="mains hum to notch, 50 or 60 (0 = off)"
         )
         sp.add_argument("--csv", metavar="FILE", default=None, help="also save one row per window to FILE")
+        sp.add_argument(
+            "--calibration",
+            metavar="FILE",
+            default=None,
+            help="score with personal midpoints from FILE (written by ekagra.save_calibration)",
+        )
 
     args = p.parse_args(argv)
     if args.fs < MIN_FS_HZ:
@@ -161,6 +170,19 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--window must be at least {MIN_WINDOW_S:g} s to resolve the EEG bands, got {args.window:g}")
     if args.cmd == "live" and args.max_silence < 0:
         p.error(f"--max-silence must be 0 (wait forever) or positive, got {args.max_silence:g}")
+    calibration = None
+    if args.calibration is not None:
+        try:
+            calibration = load_calibration(args.calibration)
+        except OSError as e:
+            print(
+                f"ekagra: cannot read calibration file {args.calibration!r}: {e.strerror or e}",
+                file=sys.stderr,
+            )
+            return 1
+        except ValueError as e:
+            print(f"ekagra: {e}", file=sys.stderr)
+            return 1
     if args.cmd == "demo":
         src = SimulatedEEG(args.fs, args.state, seed=42)
     elif args.ws is not None:
@@ -200,10 +222,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         if args.cmd == "demo":
-            _run(src, args.fs, args.window, args.count, args.mains, csv_file)
+            _run(src, args.fs, args.window, args.count, args.mains, csv_file, calibration)
         else:
             try:
-                _run(src, args.fs, args.window, args.count, args.mains, csv_file)
+                _run(src, args.fs, args.window, args.count, args.mains, csv_file, calibration)
             except KeyboardInterrupt:
                 time.sleep(0)
             except (TimeoutError, ConnectionError) as e:

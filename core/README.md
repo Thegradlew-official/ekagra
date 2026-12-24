@@ -52,10 +52,15 @@ headset.close()
 Calibrating for one person (about 60 s calm with eyes open, then 60 s of mental arithmetic):
 
 ```python
-from ekagra import calibrate, focus_score
+from ekagra import calibrate, focus_score, load_calibration, save_calibration
 
 cal = calibrate(relaxed=headset.read(60), focused=headset.read(60), fs=headset.fs)
 score = focus_score(headset.read(2.0), fs=headset.fs, calibration=cal)
+
+save_calibration(cal, "asha.json")
+cal = load_calibration("asha.json")  # next session: no need to recalibrate
 ```
+
+The CLI takes the same file: `ekagra live --ws --calibration asha.json`.
 
 > Scores are heuristics for training and research, **not** medical measurements.

@@ -1,7 +1,7 @@
 """Ekagra core: EEG signal processing and neurofeedback scoring."""
 
 from ekagra.bands import BANDS, band_powers, relative_band_powers
-from ekagra.calibration import calibrate
+from ekagra.calibration import calibrate, load_calibration, save_calibration
 from ekagra.metrics import (
     FLAT_PTP_UV,
     MIN_FS_HZ,
@@ -31,8 +31,10 @@ __all__ = [
     "calibrate",
     "decode_packet",
     "focus_score",
+    "load_calibration",
     "lost_packets",
     "relative_band_powers",
+    "save_calibration",
 ]
 
 __version__ = "0.1.0"

@@ -1,7 +1,18 @@
+import csv
+import json
+
 import numpy as np
 import pytest
 
-from ekagra import Calibration, SimulatedEEG, calibrate, focus_score
+from ekagra import (
+    Calibration,
+    SimulatedEEG,
+    calibrate,
+    focus_score,
+    load_calibration,
+    save_calibration,
+)
+from ekagra.cli import main
 
 FS = 250.0
 
@@ -56,3 +67,57 @@ def test_calibration_rejects_bad_midpoints(bad):
         Calibration(engagement_midpoint=bad)
     with pytest.raises(ValueError, match="positive finite"):
         Calibration(relax_midpoint=bad)
+
+
+def test_calibration_round_trips_through_a_file(tmp_path):
+    cal = calibrate(record("relaxed", seed=1), record("focused", seed=2), FS)
+    path = tmp_path / "cal.json"
+    save_calibration(cal, path)
+    assert load_calibration(path) == cal
+    assert json.loads(path.read_text())["format"] == "ekagra-calibration"
+
+
+@pytest.mark.parametrize(
+    "content, match",
+    [
+        ("not json", "not valid JSON"),
+        ("[1, 2]", "not an Ekagra calibration"),
+        ('{"engagement_midpoint": 1, "relax_midpoint": 1}', "not an Ekagra calibration"),
+        ('{"format": "ekagra-calibration", "version": 99}', "version 99"),
+        ('{"format": "ekagra-calibration", "version": 1, "relax_midpoint": 1}', "engagement_midpoint"),
+        (
+            '{"format": "ekagra-calibration", "version": 1, '
+            '"engagement_midpoint": "0.5", "relax_midpoint": 1}',
+            "engagement_midpoint",
+        ),
+        (
+            '{"format": "ekagra-calibration", "version": 1, '
+            '"engagement_midpoint": 0.5, "relax_midpoint": -1}',
+            "positive finite",
+        ),
+    ],
+)
+def test_load_calibration_rejects_bad_files(tmp_path, content, match):
+    path = tmp_path / "cal.json"
+    path.write_text(content)
+    with pytest.raises(ValueError, match=match):
+        load_calibration(path)
+
+
+def test_cli_uses_the_calibration_file(tmp_path, capsys):
+    # A very high engagement midpoint pulls every focus score down to near 0.
+    path = tmp_path / "cal.json"
+    save_calibration(Calibration(engagement_midpoint=1e6), path)
+    out = tmp_path / "s.csv"
+    assert main(["demo", "--count", "2", "--calibration", str(path), "--csv", str(out)]) == 0
+    with out.open(newline="") as f:
+        assert all(float(r["focus"]) < 1 for r in csv.DictReader(f))
+
+
+def test_cli_exits_cleanly_on_a_missing_or_bad_calibration_file(tmp_path, capsys):
+    assert main(["demo", "--calibration", str(tmp_path / "nope.json")]) == 1
+    assert "cannot read calibration file" in capsys.readouterr().err
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}")
+    assert main(["demo", "--calibration", str(bad)]) == 1
+    assert "not an Ekagra calibration" in capsys.readouterr().err
