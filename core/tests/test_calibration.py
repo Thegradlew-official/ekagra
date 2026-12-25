@@ -121,3 +121,65 @@ def test_cli_exits_cleanly_on_a_missing_or_bad_calibration_file(tmp_path, capsys
     bad.write_text("{}")
     assert main(["demo", "--calibration", str(bad)]) == 1
     assert "not an Ekagra calibration" in capsys.readouterr().err
+
+
+def test_cli_calibrate_simulate_saves_a_usable_file(tmp_path, capsys):
+    path = tmp_path / "me.json"
+    assert main(["calibrate", "--simulate", "--seconds", "10", "--out", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "1/2 relax" in out and "2/2 focus" in out and "--calibration" in out
+    cal = load_calibration(path)
+    relaxed = focus_score(SimulatedEEG(250, "relaxed", seed=7).read(2.0), 250, calibration=cal)
+    focused = focus_score(SimulatedEEG(250, "focused", seed=7).read(2.0), 250, calibration=cal)
+    assert relaxed.focus < 50 < focused.focus
+
+
+class _ScriptedSource:
+    """Returns relaxed EEG first, then focused EEG, like a person following the prompts."""
+
+    def __init__(self, seconds_per_state: float, fs: float = 250.0):
+        self.fs = fs
+        self._left = seconds_per_state
+        self._relaxed = SimulatedEEG(fs, "relaxed", seed=3)
+        self._focused = SimulatedEEG(fs, "focused", seed=4)
+        self.closed = False
+
+    def read(self, seconds):
+        src = self._relaxed if self._left > 1e-9 else self._focused
+        self._left -= seconds
+        return src.read(seconds)
+
+    def close(self):
+        self.closed = True
+
+
+def test_cli_calibrate_reads_both_phases_from_one_headset(tmp_path, monkeypatch, capsys):
+    import ekagra.cli as cli
+
+    fake = _ScriptedSource(seconds_per_state=10)
+    monkeypatch.setattr(cli, "EkagraWebSocket", lambda *a, **k: fake)
+    path = tmp_path / "me.json"
+    assert main(["calibrate", "--ws", "--seconds", "10", "--out", str(path)]) == 0
+    assert fake.closed
+    assert load_calibration(path).engagement_midpoint > 0
+
+
+def test_cli_calibrate_reports_swapped_states_and_saves_nothing(tmp_path, monkeypatch, capsys):
+    import ekagra.cli as cli
+
+    fake = _ScriptedSource(seconds_per_state=10)
+    fake._relaxed, fake._focused = fake._focused, fake._relaxed  # person did it backwards
+    monkeypatch.setattr(cli, "EkagraWebSocket", lambda *a, **k: fake)
+    path = tmp_path / "me.json"
+    assert main(["calibrate", "--ws", "--seconds", "10", "--out", str(path)]) == 1
+    assert "calibration failed" in capsys.readouterr().err
+    assert not path.exists() and fake.closed
+
+
+def test_cli_calibrate_checks_options_before_recording(tmp_path, capsys):
+    assert main(["calibrate", "--simulate", "--out", str(tmp_path / "no" / "such" / "me.json")]) == 1
+    assert "no folder" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as e:
+        main(["calibrate", "--simulate", "--seconds", "1", "--out", str(tmp_path / "me.json")])
+    assert e.value.code == 2
+    assert "--seconds must be at least one --window" in capsys.readouterr().err

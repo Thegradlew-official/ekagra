@@ -27,7 +27,7 @@ pytest
 | `calibration.py` | `calibrate()` → personal midpoints from a relaxed and a focused recording |
 | `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb`, `EkagraWebSocket` for `firmware/ekagra_wifi` |
 | `packets.py` | Decodes the Wi-Fi packets and counts lost ones |
-| `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging |
+| `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging, `ekagra calibrate` |
 
 ```python
 from ekagra import SimulatedEEG, focus_score
@@ -61,6 +61,12 @@ save_calibration(cal, "asha.json")
 cal = load_calibration("asha.json")  # next session: no need to recalibrate
 ```
 
-The CLI takes the same file: `ekagra live --ws --calibration asha.json`.
+Or record and save it from the command line, then score with it:
+
+```bash
+ekagra calibrate --ws --out asha.json        # 60 s relaxed, then 60 s mental arithmetic
+ekagra calibrate --simulate --out try.json   # try it without a headset
+ekagra live --ws --calibration asha.json
+```
 
 > Scores are heuristics for training and research, **not** medical measurements.

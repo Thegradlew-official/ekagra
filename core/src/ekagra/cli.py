@@ -1,4 +1,5 @@
-"""Command line interface: `ekagra demo`, `ekagra live --port COM3` or `ekagra live --ws`.
+"""Command line interface: `ekagra demo`, `ekagra live --port COM3`, `ekagra live --ws`
+and `ekagra calibrate --ws --out asha.json`.
 
 `live --port` reads `firmware/ekagra_usb` over USB serial; `live --ws [URL]` reads
 `firmware/ekagra_wifi` over its WebSocket (default ws://192.168.4.1:81, needs
@@ -17,6 +18,12 @@ a traceback; so does `live --ws` when the headset cannot be reached or drops the
 connection mid-run. The same goes for a `--csv` path that cannot be written (missing
 folder, no permission); `live` then closes the serial port before exiting.
 
+`calibrate` records one person for `--seconds` relaxed (eyes open, calm) and then
+`--seconds` focused (mental arithmetic) from the same `--port` or `--ws` headset,
+or from simulated EEG with `--simulate`, and saves their midpoints to `--out FILE`
+for `live --calibration FILE`. When run in a terminal it waits for Enter before
+each phase, so the person can settle into the state first.
+
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
 negative `--max-silence` or a `--count` below 1 are usage errors (exit status 2),
 not tracebacks or runs that silently do nothing.
@@ -27,12 +34,15 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import os
 import sys
 import time
 from typing import TextIO
 
+import numpy as np
+
 from ekagra.bands import BANDS
-from ekagra.calibration import load_calibration
+from ekagra.calibration import calibrate, load_calibration, save_calibration
 from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, Calibration, FlatSignalError, FocusScore, focus_score
 from ekagra.sources import DEFAULT_WS_URL, EkagraWebSocket, SerialSource, SimulatedEEG
 
@@ -111,6 +121,49 @@ def _run(
         i += 1
 
 
+def _record_phase(source, seconds: float, instruction: str, chunk_s: float = 10.0) -> np.ndarray:
+    """Print `instruction`, wait for Enter in a terminal, then read `seconds` of EEG."""
+    print(instruction)
+    if sys.stdin.isatty():
+        input("press Enter to start ")
+    parts, left = [], seconds
+    while left > 1e-9:
+        part = source.read(min(chunk_s, left))
+        parts.append(part)
+        left -= min(chunk_s, left)
+        print(f"  {left:3.0f} s left" if left > 1e-9 else "  done")
+        sys.stdout.flush()
+    return np.concatenate(parts) if parts else np.empty(0)
+
+
+def _calibrate_cmd(args, relaxed_src, focused_src) -> int:
+    """Record both states, derive the calibration and save it to `args.out`."""
+    relaxed = _record_phase(
+        relaxed_src, args.seconds, f"1/2 relax: sit still, eyes open, breathe calmly for {args.seconds:g} s"
+    )
+    focused = _record_phase(
+        focused_src,
+        args.seconds,
+        f"2/2 focus: count back from 1000 in sevens (993, 986, ...) in your head for {args.seconds:g} s",
+    )
+    try:
+        cal = calibrate(relaxed, focused, args.fs, window_s=args.window, mains_hz=args.mains)
+    except ValueError as e:  # includes FlatSignalError
+        print(f"ekagra: calibration failed: {e}", file=sys.stderr)
+        return 1
+    try:
+        save_calibration(cal, args.out)
+    except OSError as e:
+        print(f"ekagra: cannot write calibration file {args.out!r}: {e.strerror or e}", file=sys.stderr)
+        return 1
+    print(
+        f"saved {args.out}: engagement midpoint {cal.engagement_midpoint:.4g}, "
+        f"relax midpoint {cal.relax_midpoint:.4g}\n"
+        f"use it with: ekagra live ... --calibration {args.out}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="ekagra", description="Ekagra neurofeedback CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -120,28 +173,37 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--count", type=_positive_int, default=5)
 
     live = sub.add_parser("live", help="read from the headset over USB serial or Wi-Fi")
-    how = live.add_mutually_exclusive_group(required=True)
-    how.add_argument("--port", help="serial port of firmware/ekagra_usb, e.g. COM3 or /dev/ttyUSB0")
-    how.add_argument(
-        "--ws",
-        nargs="?",
-        const=DEFAULT_WS_URL,
-        metavar="URL",
-        help=f"WebSocket of firmware/ekagra_wifi (default {DEFAULT_WS_URL}); join its Wi-Fi first",
-    )
-    live.add_argument("--baud", type=int, default=115200, help="serial baud rate (--port only)")
     live.add_argument(
         "--count", type=_positive_int, default=None, help="stop after N windows (default: run until Ctrl+C)"
     )
-    live.add_argument(
-        "--max-silence",
-        type=_finite_float,
-        default=5.0,
-        metavar="SECONDS",
-        help="give up if no samples arrive for this long (0 = wait forever)",
+    cal = sub.add_parser("calibrate", help="record one person relaxed and focused, save their midpoints")
+    cal.add_argument("--out", metavar="FILE", required=True, help="where to save the calibration (JSON)")
+    cal.add_argument(
+        "--seconds", type=_finite_float, default=60.0, help="seconds to record each state (default 60)"
     )
 
-    for sp in (d, live):
+    for sp in (live, cal):
+        how = sp.add_mutually_exclusive_group(required=True)
+        how.add_argument("--port", help="serial port of firmware/ekagra_usb, e.g. COM3 or /dev/ttyUSB0")
+        how.add_argument(
+            "--ws",
+            nargs="?",
+            const=DEFAULT_WS_URL,
+            metavar="URL",
+            help=f"WebSocket of firmware/ekagra_wifi (default {DEFAULT_WS_URL}); join its Wi-Fi first",
+        )
+        if sp is cal:
+            how.add_argument("--simulate", action="store_true", help="use simulated EEG (no headset)")
+        sp.add_argument("--baud", type=int, default=115200, help="serial baud rate (--port only)")
+        sp.add_argument(
+            "--max-silence",
+            type=_finite_float,
+            default=5.0,
+            metavar="SECONDS",
+            help="give up if no samples arrive for this long (0 = wait forever)",
+        )
+
+    for sp in (d, live, cal):
         sp.add_argument(
             "--fs", type=_finite_float, default=250.0, help=f"sampling rate in Hz (min {MIN_FS_HZ:g})"
         )
@@ -151,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument(
             "--mains", type=_finite_float, default=50.0, help="mains hum to notch, 50 or 60 (0 = off)"
         )
+
+    for sp in (d, live):
         sp.add_argument("--csv", metavar="FILE", default=None, help="also save one row per window to FILE")
         sp.add_argument(
             "--calibration",
@@ -168,10 +232,23 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--mains must be 0 (no notch) or positive, got {args.mains:g}")
     if args.window < MIN_WINDOW_S:
         p.error(f"--window must be at least {MIN_WINDOW_S:g} s to resolve the EEG bands, got {args.window:g}")
-    if args.cmd == "live" and args.max_silence < 0:
+    if args.cmd != "demo" and args.max_silence < 0:
         p.error(f"--max-silence must be 0 (wait forever) or positive, got {args.max_silence:g}")
+    if args.cmd == "calibrate":
+        if args.seconds < args.window:
+            p.error(f"--seconds must be at least one --window ({args.window:g} s), got {args.seconds:g}")
+        folder = os.path.dirname(os.path.abspath(args.out))
+        if not os.path.isdir(folder):  # fail now, not after two minutes of recording
+            print(
+                f"ekagra: cannot write calibration file {args.out!r}: no folder {folder!r}", file=sys.stderr
+            )
+            return 1
+        if args.simulate:
+            return _calibrate_cmd(
+                args, SimulatedEEG(args.fs, "relaxed", seed=1), SimulatedEEG(args.fs, "focused", seed=2)
+            )
     calibration = None
-    if args.calibration is not None:
+    if getattr(args, "calibration", None) is not None:
         try:
             calibration = load_calibration(args.calibration)
         except OSError as e:
@@ -208,6 +285,17 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
+    if args.cmd == "calibrate":
+        try:
+            return _calibrate_cmd(args, src, src)
+        except KeyboardInterrupt:
+            print("ekagra: calibration cancelled, nothing saved", file=sys.stderr)
+            return 1
+        except (TimeoutError, ConnectionError) as e:
+            print(f"ekagra: {e}", file=sys.stderr)
+            return 1
+        finally:
+            src.close()
     # Opened only once the source is ready, so a bad port leaves no empty CSV behind.
     try:
         csv_file = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
