@@ -54,6 +54,31 @@ fix(firmware): correct sample timing drift
 docs: add Hindi setup guide
 ```
 
+## Releasing the Python toolkit
+
+Maintainers publish `ekagra` to PyPI from a git tag. The
+[Release workflow](.github/workflows/release.yml) runs the tests, builds the sdist and wheel,
+checks them with `twine`, and uploads them with PyPI trusted publishing (no API token).
+
+**One-time setup** (repo owner):
+
+1. On PyPI, add a trusted publisher for project `ekagra` (a "pending publisher" if it does not
+   exist yet): owner `Thegradlew-official`, repository `neurobooster`, workflow `release.yml`,
+   environment `pypi`.
+2. On GitHub, create an environment named `pypi` (Settings → Environments). Adding yourself as a
+   required reviewer means every upload waits for your OK.
+
+**Each release:**
+
+1. Bump the version in both `core/pyproject.toml` and `core/src/ekagra/__init__.py`
+   (a test fails if they differ), e.g. `0.2.0`.
+2. Commit: `chore(core): release 0.2.0`, and check that CI is green.
+3. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+4. The workflow stops if the tag does not match the version. When it finishes,
+   `pip install ekagra==0.2.0` works.
+
+To try the build locally first: `cd core && python -m build && twine check dist/*`.
+
 ## Code style
 
 - App: plain HTML/CSS/JS, no build step and no external libraries (it must work offline)

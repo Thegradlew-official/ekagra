@@ -1,0 +1,61 @@
+name: Release
+
+# Publishes the `ekagra` Python toolkit (core/) to PyPI when a tag like v0.2.0 is pushed.
+# Uses PyPI trusted publishing, so no API token is stored in the repo.
+# See "Releasing the Python toolkit" in CONTRIBUTING.md for the one-time PyPI setup.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag must match the package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pyproject=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          module=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/ekagra/__init__.py)
+          echo "tag=$tag pyproject=$pyproject __version__=$module"
+          if [ "$tag" != "$pyproject" ] || [ "$tag" != "$module" ]; then
+            echo "::error::Tag v$tag does not match pyproject.toml ($pyproject) and __init__.py ($module)"
+            exit 1
+          fi
+      - run: pip install -e ".[dev]" build twine
+      - run: ruff check .
+      - run: pytest -q
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: core/dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ekagra/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
