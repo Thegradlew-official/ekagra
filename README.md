@@ -2,6 +2,8 @@
 
 # 🧠 Ekagra
 
+[हिन्दी में पढ़ें](docs/hi/README.md)
+
 **An open-source, 3D-printed EEG headset and focus-training game for school students.**
 
 ESP32-S3 + BioAmp EXG Pill · streams over its own Wi-Fi · the app runs in any phone browser · no install, no internet, no cloud
