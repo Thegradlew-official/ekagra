@@ -12,7 +12,34 @@ import numpy as np
 from ekagra.packets import PacketError, decode_packet, lost_packets
 
 
-class SimulatedEEG:
+class _Source:
+    """Shared helpers: `stream()` and `with` support for every source.
+
+    Subclasses provide `read(seconds)` and may override `close()`.
+    """
+
+    def stream(self, window_s: float = 2.0) -> Iterator[np.ndarray]:
+        """Yield consecutive `window_s`-second windows until the caller stops.
+
+        Raises:
+            ValueError: if `window_s` is not positive (a zero-length window would loop forever).
+        """
+        if not window_s > 0:
+            raise ValueError(f"window_s must be positive, got {window_s}")
+        while True:
+            yield self.read(window_s)
+
+    def close(self) -> None:
+        """Release the port or connection. Safe to call more than once."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
+class SimulatedEEG(_Source):
     """Generates synthetic single-channel EEG with a controllable mental state.
 
     state="focused" boosts beta, state="relaxed" boosts alpha. Useful for demos,
@@ -64,12 +91,8 @@ class SimulatedEEG:
             x += 4.0 * np.sin(2 * np.pi * self.MAINS_HZ * t)  # mains noise
         return x
 
-    def stream(self, window_s: float = 2.0) -> Iterator[np.ndarray]:
-        while True:
-            yield self.read(window_s)
 
-
-class SerialSource:
+class SerialSource(_Source):
     """Reads samples from `firmware/ekagra_usb` (one raw 12-bit ADC value per line, 250 Hz).
 
     The DC offset of the raw values is removed later by `filters.clean`.
@@ -103,6 +126,14 @@ class SerialSource:
         self._ser = serial.Serial(port, baud, timeout=1)
 
     def read(self, seconds: float) -> np.ndarray:
+        """Return the next `seconds` of signal, waiting for it to arrive.
+
+        Raises:
+            ValueError: if `seconds` is negative.
+            TimeoutError: if the port stays silent for `max_silence_s` seconds.
+        """
+        if seconds < 0:
+            raise ValueError(f"seconds must be 0 or positive, got {seconds}")
         n = int(seconds * self.fs)
         out = np.empty(n)
         i = 0
@@ -135,14 +166,14 @@ class SerialSource:
             )
 
     def close(self) -> None:
-        self._ser.close()
+        self._ser.close()  # pyserial ignores a second close
 
 
 DEFAULT_WS_URL = "ws://192.168.4.1:81"
 """Address of `firmware/ekagra_wifi` on its own Ekagra-XXXX Wi-Fi network."""
 
 
-class EkagraWebSocket:
+class EkagraWebSocket(_Source):
     """Reads samples from `firmware/ekagra_wifi` over its WebSocket (250 Hz raw ADC values).
 
     Join the headset's `Ekagra-XXXX` Wi-Fi first. The headset streams to one

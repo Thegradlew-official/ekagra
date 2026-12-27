@@ -234,3 +234,49 @@ def test_cli_live_closes_port_when_csv_cannot_be_written(fake_serial, tmp_path, 
     assert main(["live", "--port", "COM3", "--csv", str(tmp_path)]) == 1
     assert "cannot write CSV file" in capsys.readouterr().err
     assert fake_serial.instances[-1].closed  # port released for the next run
+
+
+def test_simulated_stream_yields_consecutive_windows():
+    windows = SimulatedEEG(fs=100.0, seed=0).stream(0.5)
+    first, second = next(windows), next(windows)
+    assert first.shape == second.shape == (50,)
+    assert not np.array_equal(first, second)
+
+
+@pytest.mark.parametrize("window_s", [0.0, -1.0, float("nan")])
+def test_stream_rejects_windows_that_are_not_positive(window_s):
+    with pytest.raises(ValueError, match="window_s"):
+        next(SimulatedEEG().stream(window_s))
+
+
+def test_serial_source_streams_windows(fake_serial):
+    lines = [f"{v}\n".encode() for v in range(10)]
+    src, _ = make_source(fake_serial, lines, fs=10.0)
+    windows = src.stream(0.5)
+    np.testing.assert_array_equal(next(windows), np.arange(5.0))
+    np.testing.assert_array_equal(next(windows), np.arange(5.0, 10.0))
+
+
+def test_serial_source_rejects_negative_duration(fake_serial):
+    src, _ = make_source(fake_serial, [])
+    with pytest.raises(ValueError, match="seconds"):
+        src.read(-1.0)
+
+
+def test_serial_source_closes_the_port_after_a_with_block(fake_serial):
+    with SerialSource("/dev/ttyUSB0") as src:
+        assert isinstance(src, SerialSource)
+        port = fake_serial.instances[-1]
+        assert not port.closed
+    assert port.closed
+
+
+def test_serial_source_closes_the_port_when_the_with_block_fails(fake_serial):
+    with pytest.raises(RuntimeError), SerialSource("/dev/ttyUSB0"):
+        raise RuntimeError("boom")
+    assert fake_serial.instances[-1].closed
+
+
+def test_simulated_eeg_works_in_a_with_block():
+    with SimulatedEEG(fs=100.0) as eeg:
+        assert eeg.read(1.0).shape == (100,)

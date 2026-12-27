@@ -49,6 +49,15 @@ print(score.focus, score.relax, "lost packets:", headset.packets_lost)
 headset.close()
 ```
 
+Every source also works in a `with` block, which closes the port or connection even after an
+error or Ctrl+C, and `stream(window_s)` yields one window after another:
+
+```python
+with EkagraWebSocket() as headset:  # or SerialSource("COM3"), SimulatedEEG()
+    for window in headset.stream(2.0):
+        print(focus_score(window, fs=headset.fs).focus)
+```
+
 Calibrating for one person (about 60 s calm with eyes open, then 60 s of mental arithmetic):
 
 ```python

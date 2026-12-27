@@ -123,6 +123,15 @@ def test_rejects_urls_that_are_not_plain_websockets(url):
         EkagraWebSocket(url)
 
 
+def test_with_block_streams_windows_and_closes(headset):
+    url = headset(frame(packet(0, list(range(20)))))
+    with EkagraWebSocket(url, fs=10.0) as src:
+        windows = src.stream(1.0)
+        np.testing.assert_array_equal(next(windows), np.arange(10.0))
+        np.testing.assert_array_equal(next(windows), np.arange(10.0, 20.0))
+    src.close()  # a second close is harmless
+
+
 def test_rejects_negative_duration(headset):
     src = EkagraWebSocket(headset(b""))
     with pytest.raises(ValueError, match="seconds"):
