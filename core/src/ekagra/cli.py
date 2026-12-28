@@ -25,8 +25,11 @@ for `live --calibration FILE`. When run in a terminal it waits for Enter before
 each phase, so the person can settle into the state first.
 
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
-negative `--max-silence` or a `--count` below 1 are usage errors (exit status 2),
-not tracebacks or runs that silently do nothing.
+negative `--max-silence` or a `--count` or `--baud` below 1 are usage errors (exit
+status 2), not tracebacks or runs that silently do nothing.
+
+Ctrl+C stops `demo` and `live` quietly (exit status 0, the CSV keeps every finished
+row) and cancels `calibrate` without saving (exit status 1), with or without a headset.
 """
 
 from __future__ import annotations
@@ -194,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if sp is cal:
             how.add_argument("--simulate", action="store_true", help="use simulated EEG (no headset)")
-        sp.add_argument("--baud", type=int, default=115200, help="serial baud rate (--port only)")
+        sp.add_argument("--baud", type=_positive_int, default=115200, help="serial baud rate (--port only)")
         sp.add_argument(
             "--max-silence",
             type=_finite_float,
@@ -244,9 +247,13 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
         if args.simulate:
-            return _calibrate_cmd(
-                args, SimulatedEEG(args.fs, "relaxed", seed=1), SimulatedEEG(args.fs, "focused", seed=2)
-            )
+            try:
+                return _calibrate_cmd(
+                    args, SimulatedEEG(args.fs, "relaxed", seed=1), SimulatedEEG(args.fs, "focused", seed=2)
+                )
+            except KeyboardInterrupt:
+                print("ekagra: calibration cancelled, nothing saved", file=sys.stderr)
+                return 1
     calibration = None
     if getattr(args, "calibration", None) is not None:
         try:
@@ -310,7 +317,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         if args.cmd == "demo":
-            _run(src, args.fs, args.window, args.count, args.mains, csv_file, calibration)
+            try:
+                _run(src, args.fs, args.window, args.count, args.mains, csv_file, calibration)
+            except KeyboardInterrupt:  # stop quietly, like `live`; the CSV keeps every finished row
+                time.sleep(0)
         else:
             try:
                 _run(src, args.fs, args.window, args.count, args.mains, csv_file, calibration)

@@ -319,6 +319,9 @@ def test_band_powers_short_window_with_enough_resolution_still_works():
         (["demo"], ["--count", "1.5"], "--count"),
         (["live", "--port", "COM_UNUSED"], ["--max-silence", "-1"], "--max-silence"),
         (["live", "--port", "COM_UNUSED"], ["--max-silence", "nan"], "--max-silence"),
+        (["live", "--port", "COM_UNUSED"], ["--baud", "0"], "--baud"),
+        (["live", "--port", "COM_UNUSED"], ["--baud", "-9600"], "--baud"),
+        (["calibrate", "--port", "COM_UNUSED", "--out", "x.json"], ["--baud", "fast"], "--baud"),
     ],
 )
 def test_cli_rejects_non_finite_or_out_of_range_numbers(cmd, args, option, capsys):
@@ -337,3 +340,23 @@ def test_cli_live_still_accepts_max_silence_zero(capsys):
     rc = main(["live", "--port", "/dev/does-not-exist-ekagra", "--max-silence", "0", "--count", "1"])
     assert rc == 1
     assert "--max-silence" not in capsys.readouterr().err
+
+
+def test_cli_demo_ctrl_c_stops_quietly_and_keeps_finished_csv_rows(tmp_path, monkeypatch, capsys):
+    import ekagra.cli as cli
+
+    real_run_score = cli.focus_score
+    calls = {"n": 0}
+
+    def score_then_interrupt(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise KeyboardInterrupt
+        return real_run_score(*a, **k)
+
+    monkeypatch.setattr(cli, "focus_score", score_then_interrupt)
+    out = tmp_path / "demo.csv"
+    assert main(["demo", "--count", "10", "--csv", str(out)]) == 0
+    assert "Traceback" not in capsys.readouterr().err
+    rows = out.read_text(encoding="utf-8").strip().splitlines()
+    assert len(rows) == 3  # header + the two windows scored before Ctrl+C

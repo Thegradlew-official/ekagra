@@ -183,3 +183,16 @@ def test_cli_calibrate_checks_options_before_recording(tmp_path, capsys):
         main(["calibrate", "--simulate", "--seconds", "1", "--out", str(tmp_path / "me.json")])
     assert e.value.code == 2
     assert "--seconds must be at least one --window" in capsys.readouterr().err
+
+
+def test_cli_calibrate_simulate_ctrl_c_cancels_without_saving(tmp_path, monkeypatch, capsys):
+    import ekagra.cli as cli
+
+    def interrupt(*a, **k):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli.SimulatedEEG, "read", interrupt)
+    path = tmp_path / "me.json"
+    assert main(["calibrate", "--simulate", "--seconds", "10", "--out", str(path)]) == 1
+    assert "cancelled, nothing saved" in capsys.readouterr().err
+    assert not path.exists()
