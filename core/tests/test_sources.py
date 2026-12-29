@@ -280,3 +280,29 @@ def test_serial_source_closes_the_port_when_the_with_block_fails(fake_serial):
 def test_simulated_eeg_works_in_a_with_block():
     with SimulatedEEG(fs=100.0) as eeg:
         assert eeg.read(1.0).shape == (100,)
+
+
+@pytest.mark.parametrize("seconds, fs, expected", [(2.3, 100.0, 230), (0.7, 128.0, 89), (4.1, 100.0, 410)])
+def test_simulator_does_not_drop_a_sample_to_float_rounding(seconds, fs, expected):
+    # e.g. 2.3 * 100 == 229.99999999999997, which int() would truncate to 229
+    assert SimulatedEEG(fs=fs).read(seconds).shape == (expected,)
+
+
+def test_n_samples_never_rounds_up_a_partial_sample():
+    from ekagra.sources import n_samples
+
+    assert n_samples(2.3, 100.0) == 230
+    assert n_samples(0.019, 100.0) == 1  # 1.9 samples: only one fits
+    assert n_samples(0.0, 250.0) == 0
+
+
+def test_serial_source_does_not_drop_a_sample_to_float_rounding(fake_serial):
+    lines = [f"{v}\n".encode() for v in range(230)]
+    src, port = make_source(fake_serial, lines, fs=100.0)
+    assert src.read(2.3).shape == (230,)
+    assert port.lines == []
+
+
+def test_simulated_stream_keeps_time_with_the_clock():
+    windows = SimulatedEEG(fs=100.0, seed=0).stream(2.3)
+    assert sum(next(windows).size for _ in range(10)) == 2300

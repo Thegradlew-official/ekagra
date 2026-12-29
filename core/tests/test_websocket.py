@@ -229,3 +229,10 @@ def test_cli_live_ws_defaults_to_the_headset_address(monkeypatch):
     monkeypatch.setattr(cli, "EkagraWebSocket", Stub)
     assert cli.main(["live", "--ws", "--max-silence", "0"]) == 1
     assert seen == {"url": "ws://192.168.4.1:81", "max_silence_s": None}
+
+
+def test_does_not_drop_a_sample_to_float_rounding(headset):
+    values = list(range(1000, 1064)) * 4  # 256 samples in four firmware-sized packets
+    url = headset(b"".join(frame(packet(i, values[64 * i : 64 * (i + 1)])) for i in range(4)))
+    with EkagraWebSocket(url, fs=100.0) as src:
+        np.testing.assert_allclose(src.read(2.3), values[:230])  # 2.3 * 100 == 229.99999999999997

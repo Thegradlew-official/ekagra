@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import socket
 import time
 from collections.abc import Iterator
@@ -10,6 +11,18 @@ from urllib.parse import urlsplit
 import numpy as np
 
 from ekagra.packets import PacketError, decode_packet, lost_packets
+
+
+def n_samples(seconds: float, fs: float) -> int:
+    """Number of whole samples in `seconds` at `fs` Hz, as every source's `read` returns.
+
+    Plain `int(seconds * fs)` drops a sample whenever floating point lands just
+    below a whole number: `2.3 * 100` is `229.99999999999997`, so a 2.3 s window
+    at 100 Hz would hold 229 samples instead of 230, and `stream()` would fall
+    one sample further behind the clock on every window. A tiny tolerance fixes
+    that while still never returning a sample that does not fully fit.
+    """
+    return math.floor(seconds * fs + 1e-6)
 
 
 class _Source:
@@ -79,7 +92,7 @@ class SimulatedEEG(_Source):
         """
         if seconds < 0:
             raise ValueError(f"seconds must be 0 or positive, got {seconds}")
-        n = int(seconds * self.fs)
+        n = n_samples(seconds, self.fs)
         t = self._t0 + np.arange(n) / self.fs
         self._t0 = t[-1] + 1 / self.fs if n else self._t0
         x = self._rng.normal(0, 3.0, n)
@@ -134,7 +147,7 @@ class SerialSource(_Source):
         """
         if seconds < 0:
             raise ValueError(f"seconds must be 0 or positive, got {seconds}")
-        n = int(seconds * self.fs)
+        n = n_samples(seconds, self.fs)
         out = np.empty(n)
         i = 0
         last_sample = self._clock()
@@ -230,7 +243,7 @@ class EkagraWebSocket(_Source):
         """Return the next `seconds` of signal, waiting for it to arrive."""
         if seconds < 0:
             raise ValueError(f"seconds must be 0 or positive, got {seconds}")
-        n = int(seconds * self.fs)
+        n = n_samples(seconds, self.fs)
         last_sample = self._clock()
         while self._buf.size < n:
             samples = self._receive()
