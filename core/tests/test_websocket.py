@@ -6,6 +6,7 @@ import socket
 import struct
 import sys
 import threading
+import time
 
 import numpy as np
 import pytest
@@ -31,7 +32,7 @@ def headset():
     server.settimeout(5)
     threads = []
 
-    def start(data: bytes, hang_up: bool = False) -> str:
+    def start(data: bytes, hang_up: bool = False, later: bytes = b"", delay: float = 0.3) -> str:
         def serve():
             conn, _ = server.accept()
             with conn, conn.makefile("rb") as lines:
@@ -44,6 +45,9 @@ def headset():
                     b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                     b"Sec-WebSocket-Accept: " + base64.b64encode(sha) + b"\r\n\r\n" + data
                 )
+                if later:  # sent after a pause, like samples streamed after the client caught up
+                    time.sleep(delay)
+                    conn.sendall(later)
                 if not hang_up:
                     lines.read(1)  # like the firmware, hang up once the client sends a close frame
 
@@ -236,3 +240,14 @@ def test_does_not_drop_a_sample_to_float_rounding(headset):
     url = headset(b"".join(frame(packet(i, values[64 * i : 64 * (i + 1)])) for i in range(4)))
     with EkagraWebSocket(url, fs=100.0) as src:
         np.testing.assert_allclose(src.read(2.3), values[:230])  # 2.3 * 100 == 229.99999999999997
+
+
+def test_discard_pending_skips_stale_samples_without_counting_them_lost(headset):
+    stale = frame(packet(0, [1, 2])) + frame(packet(1, [3, 4]))
+    src = EkagraWebSocket(headset(stale, later=frame(packet(2, [5, 6]))), fs=2.0)
+    np.testing.assert_allclose(src.read(0.5), [1])  # leaves [2] buffered
+    time.sleep(0.1)  # packet 1 is waiting on the socket
+    src.discard_pending()
+    np.testing.assert_allclose(src.read(1.0), [5, 6])
+    assert src.packets_lost == 0
+    src.close()

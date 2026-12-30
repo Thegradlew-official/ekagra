@@ -22,7 +22,8 @@ folder, no permission); `live` then closes the serial port before exiting.
 `--seconds` focused (mental arithmetic) from the same `--port` or `--ws` headset,
 or from simulated EEG with `--simulate`, and saves their midpoints to `--out FILE`
 for `live --calibration FILE`. When run in a terminal it waits for Enter before
-each phase, so the person can settle into the state first.
+each phase, so the person can settle into the state first; samples that streamed
+in during that wait are discarded, so each phase records only what came after it.
 
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
 negative `--max-silence` or a `--count` or `--baud` below 1 are usage errors (exit
@@ -129,6 +130,7 @@ def _record_phase(source, seconds: float, instruction: str, chunk_s: float = 10.
     print(instruction)
     if sys.stdin.isatty():
         input("press Enter to start ")
+    source.discard_pending()  # skip what streamed in while the person read and got ready
     parts, left = [], seconds
     while left > 1e-9:
         part = source.read(min(chunk_s, left))

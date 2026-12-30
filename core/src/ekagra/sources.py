@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import select
 import socket
 import time
 from collections.abc import Iterator
@@ -41,6 +42,15 @@ class _Source:
             raise ValueError(f"window_s must be positive, got {window_s}")
         while True:
             yield self.read(window_s)
+
+    def discard_pending(self) -> None:
+        """Drop samples that arrived but were not read yet, so the next `read` starts now.
+
+        A headset keeps streaming while nothing reads it, and the operating system
+        queues those samples. Call this after a pause (waiting for someone to press
+        Enter, say) so the next window is not seconds old. The simulator has no
+        queue, so for it this does nothing.
+        """
 
     def close(self) -> None:
         """Release the port or connection. Safe to call more than once."""
@@ -168,6 +178,15 @@ class SerialSource(_Source):
                 self._check_silence(last_sample)
         return out
 
+    def discard_pending(self) -> None:
+        """Drop the lines queued in the serial buffer (see `_Source.discard_pending`).
+
+        Clearing the buffer can cut a line in half ("2048" leaving "48"), which
+        would read as a wrong but valid sample, so the next line is dropped too.
+        """
+        self._ser.reset_input_buffer()
+        self._ser.readline()
+
     def _check_silence(self, last_sample: float) -> None:
         if self.max_silence_s is None:
             return
@@ -256,6 +275,18 @@ class EkagraWebSocket(_Source):
                     raise TimeoutError(f"no EEG samples from {self.url} for {silent_for:.1f} s")
         out, self._buf = self._buf[:n], self._buf[n:]
         return out * self.adc_to_uv
+
+    def discard_pending(self, max_s: float = 2.0) -> None:
+        """Drop buffered samples and packets already waiting on the socket.
+
+        Packet numbers are still tracked, so the dropped packets do not count as
+        lost. Stops after `max_s` seconds in case packets keep arriving faster
+        than they can be read.
+        """
+        self._buf = np.empty(0)
+        deadline = self._clock() + max_s
+        while self._clock() < deadline and select.select([self._ws.sock], [], [], 0)[0]:
+            self._receive()
 
     def _receive(self) -> np.ndarray:
         """Samples of the next message; empty on a 1 s timeout or an unusable message."""

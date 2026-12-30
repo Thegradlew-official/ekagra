@@ -143,6 +143,10 @@ class _ScriptedSource:
         self._relaxed = SimulatedEEG(fs, "relaxed", seed=3)
         self._focused = SimulatedEEG(fs, "focused", seed=4)
         self.closed = False
+        self.discarded = 0
+
+    def discard_pending(self):
+        self.discarded += 1
 
     def read(self, seconds):
         src = self._relaxed if self._left > 1e-9 else self._focused
@@ -161,6 +165,7 @@ def test_cli_calibrate_reads_both_phases_from_one_headset(tmp_path, monkeypatch,
     path = tmp_path / "me.json"
     assert main(["calibrate", "--ws", "--seconds", "10", "--out", str(path)]) == 0
     assert fake.closed
+    assert fake.discarded == 2  # stale samples dropped before each phase
     assert load_calibration(path).engagement_midpoint > 0
 
 

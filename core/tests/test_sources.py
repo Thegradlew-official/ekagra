@@ -20,7 +20,11 @@ class FakeSerial:
         self.timeout = timeout
         self.lines: list[bytes] = []
         self.closed = False
+        self.queued = 0  # how many of `lines` are already waiting in the OS buffer
         FakeSerial.instances.append(self)
+
+    def reset_input_buffer(self) -> None:
+        self.lines = self.lines[self.queued :]
 
     def readline(self) -> bytes:
         if not self.lines:
@@ -306,3 +310,16 @@ def test_serial_source_does_not_drop_a_sample_to_float_rounding(fake_serial):
 def test_simulated_stream_keeps_time_with_the_clock():
     windows = SimulatedEEG(fs=100.0, seed=0).stream(2.3)
     assert sum(next(windows).size for _ in range(10)) == 2300
+
+
+def test_serial_source_discards_queued_lines_and_the_cut_one(fake_serial):
+    src, port = make_source(fake_serial, [b"1", b"2", b"3", b"48", b"2049", b"2050"], fs=2.0)
+    port.queued = 3
+    src.discard_pending()  # b"48" is what was left of a line cut by the reset
+    np.testing.assert_allclose(src.read(1.0), [2049, 2050])
+
+
+def test_simulator_discard_pending_is_harmless():
+    src = SimulatedEEG(100.0, seed=1)
+    src.discard_pending()
+    assert src.read(1.0).shape == (100,)
