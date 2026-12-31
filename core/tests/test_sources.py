@@ -323,3 +323,51 @@ def test_simulator_discard_pending_is_harmless():
     src = SimulatedEEG(100.0, seed=1)
     src.discard_pending()
     assert src.read(1.0).shape == (100,)
+
+
+class UnpluggedSerial(FakeSerial):
+    """A port whose cable is pulled after `good` lines, like pyserial's SerialException."""
+
+    good = 3
+
+    def readline(self) -> bytes:
+        if self.good <= 0:
+            raise OSError("device reports readiness to read but returned no data (device disconnected?)")
+        self.good -= 1
+        return b"2048\n"
+
+    def reset_input_buffer(self) -> None:
+        if self.good <= 0:
+            raise OSError("device disconnected")
+
+
+def test_serial_source_turns_pulled_cable_into_connection_error(fake_serial, monkeypatch):
+    monkeypatch.setattr(sys.modules["serial"], "Serial", UnpluggedSerial)
+    src = SerialSource("/dev/ttyUSB0", fs=10.0)
+    with pytest.raises(ConnectionError, match="lost the serial port /dev/ttyUSB0") as info:
+        src.read(1.0)
+    assert isinstance(info.value.__cause__, OSError)
+    with pytest.raises(ConnectionError, match="USB cable"):
+        src.discard_pending()
+
+
+def test_cli_live_reports_pulled_cable_without_traceback(fake_serial, monkeypatch, tmp_path, capsys):
+    from ekagra.cli import main
+
+    monkeypatch.setattr(sys.modules["serial"], "Serial", UnpluggedSerial)
+    out = tmp_path / "session.csv"
+    assert main(["live", "--port", "/dev/ttyUSB0", "--csv", str(out)]) == 1
+    assert "lost the serial port /dev/ttyUSB0" in capsys.readouterr().err
+    assert fake_serial.instances[-1].closed  # port released for the next run
+    assert out.read_text().startswith("window,")  # CSV header kept, file closed cleanly
+
+
+def test_cli_calibrate_reports_pulled_cable_and_saves_nothing(fake_serial, monkeypatch, tmp_path, capsys):
+    from ekagra.cli import main
+
+    monkeypatch.setattr(sys.modules["serial"], "Serial", UnpluggedSerial)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    out = tmp_path / "asha.json"
+    assert main(["calibrate", "--port", "/dev/ttyUSB0", "--seconds", "2", "--out", str(out)]) == 1
+    assert "lost the serial port" in capsys.readouterr().err
+    assert not out.exists()

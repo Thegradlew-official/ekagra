@@ -125,6 +125,11 @@ class SerialSource(_Source):
     `TimeoutError` instead of waiting forever. Pass `max_silence_s=None` to
     wait indefinitely.
 
+    If the port fails mid-run (USB cable pulled, headset reset, adapter lost
+    power), `read` and `discard_pending` raise `ConnectionError`, as
+    `EkagraWebSocket` does when the headset disconnects, instead of letting
+    pyserial's `SerialException` through.
+
     Requires `pip install ekagra[serial]`.
     """
 
@@ -154,6 +159,7 @@ class SerialSource(_Source):
         Raises:
             ValueError: if `seconds` is negative.
             TimeoutError: if the port stays silent for `max_silence_s` seconds.
+            ConnectionError: if the port fails mid-read (for example the cable is pulled).
         """
         if seconds < 0:
             raise ValueError(f"seconds must be 0 or positive, got {seconds}")
@@ -162,7 +168,7 @@ class SerialSource(_Source):
         i = 0
         last_sample = self._clock()
         while i < n:
-            line = self._ser.readline().strip()
+            line = self._readline().strip()
             try:
                 if not line or line.startswith(b"#"):
                     continue
@@ -184,8 +190,22 @@ class SerialSource(_Source):
         Clearing the buffer can cut a line in half ("2048" leaving "48"), which
         would read as a wrong but valid sample, so the next line is dropped too.
         """
-        self._ser.reset_input_buffer()
-        self._ser.readline()
+        try:
+            self._ser.reset_input_buffer()
+        except OSError as e:
+            raise self._lost(e) from e
+        self._readline()
+
+    def _readline(self) -> bytes:
+        try:
+            return self._ser.readline()
+        except OSError as e:  # serial.SerialException is an OSError
+            raise self._lost(e) from e
+
+    def _lost(self, e: OSError) -> ConnectionError:
+        return ConnectionError(
+            f"lost the serial port {self.port}: {e}; check that the USB cable is still plugged in"
+        )
 
     def _check_silence(self, last_sample: float) -> None:
         if self.max_silence_s is None:

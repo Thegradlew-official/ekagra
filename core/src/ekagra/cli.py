@@ -15,8 +15,9 @@ instead of a fake 0/0 score; its CSV row keeps the time but leaves the scores bl
 If `live` cannot open the serial port (wrong name, unplugged, port busy) or
 pyserial is missing, it prints a short hint and exits with status 1 instead of
 a traceback; so does `live --ws` when the headset cannot be reached or drops the
-connection mid-run. The same goes for a `--csv` path that cannot be written (missing
-folder, no permission); `live` then closes the serial port before exiting.
+connection mid-run, and `live --port` when the USB cable is pulled mid-run. The
+same goes for a `--csv` path that cannot be written (missing folder, no
+permission); `live` then closes the serial port before exiting.
 
 `calibrate` records one person for `--seconds` relaxed (eyes open, calm) and then
 `--seconds` focused (mental arithmetic) from the same `--port` or `--ws` headset,
