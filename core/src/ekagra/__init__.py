@@ -12,6 +12,7 @@ from ekagra.metrics import (
     focus_score,
 )
 from ekagra.packets import Packet, PacketError, decode_packet, lost_packets
+from ekagra.report import SessionSummary, summarize_csv
 from ekagra.sources import EkagraWebSocket, SerialSource, SimulatedEEG
 
 __all__ = [
@@ -26,6 +27,7 @@ __all__ = [
     "Packet",
     "PacketError",
     "SerialSource",
+    "SessionSummary",
     "SimulatedEEG",
     "band_powers",
     "calibrate",
@@ -35,6 +37,7 @@ __all__ = [
     "lost_packets",
     "relative_band_powers",
     "save_calibration",
+    "summarize_csv",
 ]
 
 __version__ = "0.1.0"

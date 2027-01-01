@@ -1,5 +1,5 @@
-"""Command line interface: `ekagra demo`, `ekagra live --port COM3`, `ekagra live --ws`
-and `ekagra calibrate --ws --out asha.json`.
+"""Command line interface: `ekagra demo`, `ekagra live --port COM3`, `ekagra live --ws`,
+`ekagra calibrate --ws --out asha.json` and `ekagra summary session.csv`.
 
 `live --port` reads `firmware/ekagra_usb` over USB serial; `live --ws [URL]` reads
 `firmware/ekagra_wifi` over its WebSocket (default ws://192.168.4.1:81, needs
@@ -26,6 +26,10 @@ for `live --calibration FILE`. When run in a terminal it waits for Enter before
 each phase, so the person can settle into the state first; samples that streamed
 in during that wait are discarded, so each phase records only what came after it.
 
+`summary FILE` reads a CSV written by `--csv` and prints the session length, how
+many windows had no signal, and the mean, lowest and highest focus and relax
+scores with the share of windows at or above `--threshold` (default 50).
+
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
 negative `--max-silence` or a `--count` or `--baud` below 1 are usage errors (exit
 status 2), not tracebacks or runs that silently do nothing.
@@ -49,6 +53,7 @@ import numpy as np
 from ekagra.bands import BANDS
 from ekagra.calibration import calibrate, load_calibration, save_calibration
 from ekagra.metrics import MIN_FS_HZ, MIN_WINDOW_S, Calibration, FlatSignalError, FocusScore, focus_score
+from ekagra.report import format_summary, summarize_csv
 from ekagra.sources import DEFAULT_WS_URL, EkagraWebSocket, SerialSource, SimulatedEEG
 
 CSV_FIELDS = ["window", "t_start_s", "focus", "relax", "engagement_index", *BANDS]
@@ -229,7 +234,26 @@ def main(argv: list[str] | None = None) -> int:
             help="score with personal midpoints from FILE (written by ekagra.save_calibration)",
         )
 
+    sm = sub.add_parser("summary", help="summarise a session CSV saved with --csv")
+    sm.add_argument("file", metavar="FILE", help="CSV written by `ekagra demo/live --csv FILE`")
+    sm.add_argument(
+        "--threshold",
+        type=_finite_float,
+        default=50.0,
+        help="count windows scoring at least this (default 50)",
+    )
+
     args = p.parse_args(argv)
+    if args.cmd == "summary":
+        try:
+            print(format_summary(summarize_csv(args.file, threshold=args.threshold)))
+        except OSError as e:
+            print(f"ekagra: cannot read CSV file {args.file!r}: {e.strerror or e}", file=sys.stderr)
+            return 1
+        except ValueError as e:
+            print(f"ekagra: {e}", file=sys.stderr)
+            return 1
+        return 0
     if args.fs < MIN_FS_HZ:
         p.error(
             f"--fs must be at least {MIN_FS_HZ:g} Hz to resolve the beta band used for focus, got {args.fs:g}"

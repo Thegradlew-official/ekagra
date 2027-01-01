@@ -8,6 +8,7 @@ pip install -e ".[dev]"        # add ,serial (USB) or ,wifi for real hardware
 ekagra demo --state focused
 ekagra demo --state relaxed
 ekagra demo --count 30 --csv session.csv   # save scores + band powers per window
+ekagra summary session.csv                 # windows, no-signal count, mean/min/max focus and relax
 ekagra demo --mains 60                     # US mains; --mains 0 turns the notch off
 ekagra live --port /dev/ttyUSB0   # flash firmware/ekagra_usb first; COM3 on Windows
                                   # exits with a hint if no samples arrive for 5 s (--max-silence)
@@ -26,8 +27,9 @@ pytest
 | `metrics.py` | `focus_score()` → focus and relax scores (0–100) |
 | `calibration.py` | `calibrate()` → personal midpoints from a relaxed and a focused recording |
 | `sources.py` | `SimulatedEEG` for development, `SerialSource` for `firmware/ekagra_usb`, `EkagraWebSocket` for `firmware/ekagra_wifi` |
+| `report.py` | `summarize_csv()` → session summary of a `--csv` file |
 | `packets.py` | Decodes the Wi-Fi packets and counts lost ones |
-| `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging, `ekagra calibrate` |
+| `cli.py` | `ekagra demo` / `ekagra live --port` or `--ws`, optional `--csv FILE` logging, `ekagra calibrate`, `ekagra summary` |
 
 ```python
 from ekagra import SimulatedEEG, focus_score
