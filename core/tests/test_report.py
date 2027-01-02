@@ -29,6 +29,33 @@ def test_summary_counts_flat_windows_and_ignores_them_in_the_stats(tmp_path):
     assert s.relax_above == pytest.approx(1 / 3)
 
 
+def test_summary_longest_streak_is_broken_by_low_and_flat_windows(tmp_path):
+    rows = [
+        "0,0.0,60,10",
+        "1,2.0,70,10",
+        "2,4.0,40,60",  # focus dips below 50
+        "3,6.0,55,60",
+        "4,8.0,65,60",
+        "5,10.0,75,60",
+        "6,12.0,,",  # flat window breaks both runs
+        "7,14.0,80,60",
+    ]
+    s = summarize_csv(write(tmp_path, "".join(r + ",1,1,1,1,1,1\n" for r in rows)))
+    assert (s.focus_streak, s.relax_streak) == (3, 4)
+    assert s.window_s == pytest.approx(2.0)
+    text = format_summary(s)
+    assert "longest run 3 windows (6 s)" in text
+    assert "longest run 4 windows (8 s)" in text
+
+
+def test_summary_streak_zero_and_single_window(tmp_path):
+    s = summarize_csv(write(tmp_path, "0,0.0,40,70,1,1,1,1,1,1\n"))
+    assert (s.focus_streak, s.relax_streak) == (0, 1)
+    text = format_summary(s)
+    assert "longest run 0 windows" in text
+    assert "longest run 1 window\n" in text + "\n"  # no seconds: one window has no measured length
+
+
 def test_summary_threshold_is_configurable(tmp_path):
     path = write(tmp_path, "0,0.0,40,70,1,1,1,1,1,1\n1,2.0,60,30,1,1,1,1,1,1\n")
     assert summarize_csv(path, threshold=70).focus_above == 0.0

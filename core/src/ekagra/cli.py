@@ -28,7 +28,8 @@ in during that wait are discarded, so each phase records only what came after it
 
 `summary FILE` reads a CSV written by `--csv` and prints the session length, how
 many windows had no signal, and the mean, lowest and highest focus and relax
-scores with the share of windows at or above `--threshold` (default 50).
+scores with the share of windows at or above `--threshold` (default 50) and the
+longest unbroken run of such windows (a flat window ends a run).
 
 Numeric options are checked up front: `nan`/`inf` (which `float()` accepts) and
 negative `--max-silence` or a `--count` or `--baud` below 1 are usage errors (exit

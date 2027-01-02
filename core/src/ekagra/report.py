@@ -3,7 +3,8 @@
 `summarize_csv("session.csv")` returns a `SessionSummary` with the number of
 windows, how many were flat ("no signal"), the session length and the mean,
 lowest and highest focus and relax scores, plus the share of scored windows at
-or above a threshold (default 50). `ekagra summary session.csv` prints it.
+or above a threshold (default 50) and the longest unbroken stretch of windows
+at or above it. `ekagra summary session.csv` prints it.
 """
 
 from __future__ import annotations
@@ -30,6 +31,9 @@ class SessionSummary:
     threshold: float
     focus_above: float  # fraction of scored windows with focus >= threshold
     relax_above: float
+    focus_streak: int = 0  # most consecutive windows with focus >= threshold
+    relax_streak: int = 0
+    window_s: float = 0.0  # gap between window starts; 0 for a one-window file
 
     @property
     def scored(self) -> int:
@@ -42,12 +46,21 @@ def _stats(values: list[float]) -> tuple[float, float, float]:
     return sum(values) / len(values), min(values), max(values)
 
 
+def _longest_streak(values: list[float | None], threshold: float) -> int:
+    """Most consecutive values >= threshold; a flat window (None) breaks the run."""
+    best = run = 0
+    for v in values:
+        run = run + 1 if v is not None and v >= threshold else 0
+        best = max(best, run)
+    return best
+
+
 def summarize_csv(path: str | os.PathLike, threshold: float = 50.0) -> SessionSummary:
     """Read a session CSV and summarise its scores.
 
     Raises `ValueError` when the file is empty, is missing the score columns or
     holds a value that is not a number. Blank focus/relax cells (flat windows)
-    are counted as `no_signal`, not as zeros.
+    are counted as `no_signal`, not as zeros, and break a streak.
     """
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -61,12 +74,19 @@ def summarize_csv(path: str | os.PathLike, threshold: float = 50.0) -> SessionSu
         raise ValueError(f"{os.fspath(path)!r} has no windows")
 
     focus, relax, starts = [], [], []
+    focus_seq: list[float | None] = []  # per window, None when flat
+    relax_seq: list[float | None] = []
     for line, row in enumerate(rows, start=2):  # line 1 is the header
         try:
             starts.append(float(row["t_start_s"]))
             if (row["focus"] or "").strip() and (row["relax"] or "").strip():
                 focus.append(float(row["focus"]))
                 relax.append(float(row["relax"]))
+                focus_seq.append(focus[-1])
+                relax_seq.append(relax[-1])
+            else:
+                focus_seq.append(None)
+                relax_seq.append(None)
         except (TypeError, ValueError):
             raise ValueError(f"{os.fspath(path)!r} line {line}: not a number") from None
 
@@ -88,6 +108,9 @@ def summarize_csv(path: str | os.PathLike, threshold: float = 50.0) -> SessionSu
         threshold=threshold,
         focus_above=sum(v >= threshold for v in focus) / n if n else math.nan,
         relax_above=sum(v >= threshold for v in relax) / n if n else math.nan,
+        focus_streak=_longest_streak(focus_seq, threshold),
+        relax_streak=_longest_streak(relax_seq, threshold),
+        window_s=step,
     )
 
 
@@ -100,12 +123,15 @@ def format_summary(s: SessionSummary) -> str:
     if not s.scored:
         lines.append("no scored windows: every window was flat, check the electrodes")
         return "\n".join(lines)
-    for name, mean, lo, hi, above in (
-        ("focus", s.focus_mean, s.focus_min, s.focus_max, s.focus_above),
-        ("relax", s.relax_mean, s.relax_min, s.relax_max, s.relax_above),
+    for name, mean, lo, hi, above, streak in (
+        ("focus", s.focus_mean, s.focus_min, s.focus_max, s.focus_above, s.focus_streak),
+        ("relax", s.relax_mean, s.relax_min, s.relax_max, s.relax_above, s.relax_streak),
     ):
+        run = f"{streak} window{'s' if streak != 1 else ''}"
+        if s.window_s and streak:
+            run += f" ({streak * s.window_s:.0f} s)"
         lines.append(
             f"{name}     mean {mean:5.1f}  min {lo:5.1f}  max {hi:5.1f}  "
-            f"{above:4.0%} of windows >= {s.threshold:g}"
+            f"{above:4.0%} of windows >= {s.threshold:g}, longest run {run}"
         )
     return "\n".join(lines)

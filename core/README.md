@@ -8,7 +8,7 @@ pip install -e ".[dev]"        # add ,serial (USB) or ,wifi for real hardware
 ekagra demo --state focused
 ekagra demo --state relaxed
 ekagra demo --count 30 --csv session.csv   # save scores + band powers per window
-ekagra summary session.csv                 # windows, no-signal count, mean/min/max focus and relax
+ekagra summary session.csv                 # windows, no-signal count, mean/min/max focus and relax, longest run
 ekagra demo --mains 60                     # US mains; --mains 0 turns the notch off
 ekagra live --port /dev/ttyUSB0   # flash firmware/ekagra_usb first; COM3 on Windows
                                   # exits with a hint if no samples arrive for 5 s (--max-silence)
